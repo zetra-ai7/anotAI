@@ -2351,21 +2351,34 @@
         return num.toLocaleString('es-CL', { minimumFractionDigits: 0, maximumFractionDigits: 1 }) + '%';
       }
 
+      function addDaysToIsoDate(baseIso, offsetDays = 0) {
+        const clean = /^\d{4}-\d{2}-\d{2}$/.test(String(baseIso || ''))
+          ? String(baseIso)
+          : getLocalIsoDate(0);
+        const [y, m, d] = clean.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d + offsetDays, 12, 0, 0));
+        const yy = dt.getUTCFullYear();
+        const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+        const dd = String(dt.getUTCDate()).padStart(2, '0');
+        return `${yy}-${mm}-${dd}`;
+      }
+
       function formatHumanDate(iso) {
-        const today = getLocalIsoDate(0);
-        const tomorrow = getLocalIsoDate(1);
-        const yesterday = getLocalIsoDate(-1);
-        if (iso === today) return 'Hoy';
-        if (iso === tomorrow) return 'Mañana';
-        if (iso === yesterday) return 'Ayer';
         const d = parseIsoToDate(iso);
         if (!d) return iso || 'Sin fecha';
-        const label = d.toLocaleDateString('es-CL', {
+        const raw = d.toLocaleDateString('es-CL', {
           weekday: 'short',
           day: 'numeric',
           month: 'short',
         });
-        return label.charAt(0).toUpperCase() + label.slice(1);
+        const fixedLabel = raw.charAt(0).toUpperCase() + raw.slice(1);
+        const today = getLocalIsoDate(0);
+        const tomorrow = getLocalIsoDate(1);
+        const yesterday = getLocalIsoDate(-1);
+        if (iso === today) return `${fixedLabel} (Hoy)`;
+        if (iso === tomorrow) return `${fixedLabel} (Mañana)`;
+        if (iso === yesterday) return `${fixedLabel} (Ayer)`;
+        return fixedLabel;
       }
 
       function formatLongDate(iso) {
@@ -2894,20 +2907,65 @@
         return bestScore >= 68 ? best : null;
       }
 
-      function stripWhatsAppHeader(block) {
-        const bracketMatch = block.match(
-          /^\s*\[\s*\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:a\.?\s*m\.?|p\.?\s*m\.?))?\s*,\s*\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s*\]\s*([^:\n]{2,45}):\s*([\s\S]*)$/i
-        );
-        if (bracketMatch) {
-          return { waClient: bracketMatch[1].trim(), body: bracketMatch[2].trim() };
+      function parseHeaderDateToIso(dayStr, monthStr, yearStr, refIso = getLocalIsoDate(0)) {
+        const day = parseInt(dayStr, 10);
+        const month = parseInt(monthStr, 10);
+        if (!Number.isFinite(day) || !Number.isFinite(month) || day < 1 || day > 31 || month < 1 || month > 12) {
+          return '';
         }
+        const refParts = refIso.split('-').map(Number);
+        const refYear = refParts[0] || new Date().getFullYear();
+        const refMonth = refParts[1] || (new Date().getMonth() + 1);
+        let year;
+        if (yearStr) {
+          const parsedY = parseInt(yearStr, 10);
+          year = yearStr.length === 2 ? 2000 + parsedY : parsedY;
+        } else {
+          year = refYear;
+          // Si estamos en enero y el mensaje es de diciembre, corresponde al año anterior
+          if (month - refMonth > 2) year -= 1;
+        }
+        return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      }
+
+      function stripWhatsAppHeader(block, refIso = getLocalIsoDate(0)) {
+        // Formato: [14:15, 20/12] Nombre: ... o [14:15, 20/12/2026] Nombre: ...
+        const bracketTimeFirst = block.match(
+          /^\s*\[\s*\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:a\.?\s*m\.?|p\.?\s*m\.?))?\s*,\s*(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?\s*\]\s*([^:\n]{2,45}):\s*([\s\S]*)$/i
+        );
+        if (bracketTimeFirst) {
+          return {
+            waClient: bracketTimeFirst[4].trim(),
+            messageDate: parseHeaderDateToIso(bracketTimeFirst[1], bracketTimeFirst[2], bracketTimeFirst[3], refIso),
+            body: bracketTimeFirst[5].trim(),
+          };
+        }
+
+        // Formato: [20/12/2026, 14:15] Nombre: ... o [20/12 14:15] Nombre: ...
+        const bracketDateFirst = block.match(
+          /^\s*\[\s*(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?\s*,?\s*\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:a\.?\s*m\.?|p\.?\s*m\.?))?\s*\]\s*([^:\n]{2,45}):\s*([\s\S]*)$/i
+        );
+        if (bracketDateFirst) {
+          return {
+            waClient: bracketDateFirst[4].trim(),
+            messageDate: parseHeaderDateToIso(bracketDateFirst[1], bracketDateFirst[2], bracketDateFirst[3], refIso),
+            body: bracketDateFirst[5].trim(),
+          };
+        }
+
+        // Formato: 20/12/2026, 14:15 - Nombre: ... o 20/12 14:15 - Nombre: ...
         const dashMatch = block.match(
-          /^\s*\d{1,2}\/\d{1,2}(?:\/\d{2,4})?,?\s*\d{1,2}:\d{2}(?:\s*(?:a\.?\s*m\.?|p\.?\s*m\.?))?\s*[-–]\s*([^:\n]{2,45}):\s*([\s\S]*)$/i
+          /^\s*(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?,?\s*\d{1,2}:\d{2}(?:\s*(?:a\.?\s*m\.?|p\.?\s*m\.?))?\s*[-–]\s*([^:\n]{2,45}):\s*([\s\S]*)$/i
         );
         if (dashMatch) {
-          return { waClient: dashMatch[1].trim(), body: dashMatch[2].trim() };
+          return {
+            waClient: dashMatch[4].trim(),
+            messageDate: parseHeaderDateToIso(dashMatch[1], dashMatch[2], dashMatch[3], refIso),
+            body: dashMatch[5].trim(),
+          };
         }
-        return { waClient: '', body: block.trim() };
+
+        return { waClient: '', messageDate: '', body: block.trim() };
       }
 
       function splitIntoOrderBlocks(rawText) {
@@ -2922,7 +2980,7 @@
         const refined = [];
         for (const seg of segments) {
           const waSplit = seg
-            .split(/(?=(?:^|\n)(?:\[\d{1,2}:\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?,?\s*\d{1,2}:\d{2}\s*[-–]|pedido\s*#?\d+\s*[:.)]))/i)
+            .split(/(?=(?:^|\n)(?:\[\s*(?:\d{1,2}:\d{2}|\d{1,2}[\/-]\d{1,2})|\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?,?\s*\d{1,2}:\d{2}\s*[-–]|pedido\s*#?\d+\s*[:.)]))/i)
             .map((s) => s.trim())
             .filter(Boolean);
 
@@ -3041,10 +3099,14 @@
         return { cliente, remaining };
       }
 
-      function extractAndMaskDateTime(work) {
+      function extractAndMaskDateTime(work, baseDateIso = '') {
         let remaining = work;
         let fechaEntrega = '';
         let horaEntrega = '';
+        const refIso = /^\d{4}-\d{2}-\d{2}$/.test(String(baseDateIso || ''))
+          ? String(baseDateIso)
+          : getLocalIsoDate(0);
+        const refDateObj = parseIsoToDate(refIso) || new Date();
 
         const timePatterns = [
           { re: /\b(?:(?:para|pa)\s+)?(?:a\s+)?mediod[ií]a\b/i, parse: () => '12:00' },
@@ -3104,9 +3166,9 @@
         }
 
         const dateRules = [
-          { re: /\b(?:(?:para|pa)\s+)?pasado\s+ma[ñn]ana\b/i, parse: () => getLocalIsoDate(2) },
-          { re: /\b(?:(?:para|pa)\s+)?ma[ñn]ana\b/i, parse: () => getLocalIsoDate(1) },
-          { re: /\b(?:(?:para|pa)\s+)?(?:hoy|al\s+tiro|ahora\s+mismo|para\s+ahora)\b/i, parse: () => getLocalIsoDate(0) },
+          { re: /\b(?:(?:para|pa)\s+)?pasado\s+ma[ñn]ana\b/i, parse: () => addDaysToIsoDate(refIso, 2) },
+          { re: /\b(?:(?:para|pa)\s+)?ma[ñn]ana\b/i, parse: () => addDaysToIsoDate(refIso, 1) },
+          { re: /\b(?:(?:para|pa)\s+)?(?:hoy|al\s+tiro|ahora\s+mismo|para\s+ahora)\b/i, parse: () => addDaysToIsoDate(refIso, 0) },
           { re: /\b(?:(?:para|pa)\s+el\s+|pal\s+|fecha\s*:\s*)?(20\d{2}-\d{2}-\d{2})\b/i, parse: (m) => m[1] },
           {
             re: /\b(?:(?:para|pa)\s+el\s+|pal\s+|el\s+)?(\d{1,2})\s+(?:(?:de|d)\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|ene|feb|mar|abr|may|jun|jul|ago|sept|sep|oct|nov|dic)\b/i,
@@ -3114,10 +3176,9 @@
               const day = parseInt(m[1], 10);
               const monthIdx = MONTHS[m[2].toLowerCase()];
               if (day < 1 || day > 31 || monthIdx === undefined) return null;
-              const now = new Date();
-              let year = now.getFullYear();
+              let year = refDateObj.getFullYear();
               const candidate = new Date(year, monthIdx, day, 12, 0, 0);
-              if (candidate < new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12, 0, 0)) year += 1;
+              if (candidate < new Date(refDateObj.getFullYear(), refDateObj.getMonth(), refDateObj.getDate() - 1, 12, 0, 0)) year += 1;
               return `${year}-${String(monthIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
             },
           },
@@ -3127,12 +3188,11 @@
               const day = parseInt(m[1], 10);
               const month = parseInt(m[2], 10);
               if (day < 1 || day > 31 || month < 1 || month > 12) return null;
-              const now = new Date();
               let year = m[3]
                 ? (m[3].length === 2 ? 2000 + parseInt(m[3], 10) : parseInt(m[3], 10))
-                : now.getFullYear();
+                : refDateObj.getFullYear();
               const candidate = new Date(year, month - 1, day, 12, 0, 0);
-              if (!m[3] && candidate < new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12, 0, 0)) year += 1;
+              if (!m[3] && candidate < new Date(refDateObj.getFullYear(), refDateObj.getMonth(), refDateObj.getDate() - 1, 12, 0, 0)) year += 1;
               return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
             },
           },
@@ -3141,10 +3201,9 @@
             parse: (m) => {
               const key = normalizeAccents(m[1].toLowerCase());
               const targetDay = WEEKDAYS[key];
-              const now = new Date();
-              let diff = (targetDay - now.getDay() + 7) % 7;
+              let diff = (targetDay - refDateObj.getDay() + 7) % 7;
               if (diff === 0 && /pr[oó]ximo/i.test(m[0])) diff = 7;
-              return getLocalIsoDate(diff);
+              return addDaysToIsoDate(refIso, diff);
             },
           },
         ];
@@ -3391,8 +3450,11 @@
         return items;
       }
 
-      function parseSingleBlock(block, catList = catalog) {
-        const { waClient, body } = stripWhatsAppHeader(block);
+      function parseSingleBlock(block, catList = catalog, referenceDateIso = '') {
+        const fallbackRef = /^\d{4}-\d{2}-\d{2}$/.test(String(referenceDateIso || ''))
+          ? String(referenceDateIso)
+          : getLocalIsoDate(0);
+        const { waClient, messageDate, body } = stripWhatsAppHeader(block, fallbackRef);
 
         const phoneRes = extractAndMaskPhonesAndEmails(body);
         let work = phoneRes.remaining;
@@ -3403,7 +3465,7 @@
         const clientRes = extractAndMaskClient(work, waClient);
         work = clientRes.remaining;
 
-        const dtRes = extractAndMaskDateTime(work);
+        const dtRes = extractAndMaskDateTime(work, messageDate || fallbackRef);
         work = dtRes.remaining;
 
         const addrRes = extractAndMaskDeliveryAndAddress(work);
@@ -3431,9 +3493,9 @@
         };
       }
 
-      function parseTextToOrders(rawText, catList = catalog) {
+      function parseTextToOrders(rawText, catList = catalog, referenceDateIso = '') {
         const blocks = splitIntoOrderBlocks(rawText);
-        return blocks.map((b) => parseSingleBlock(b, catList));
+        return blocks.map((b) => parseSingleBlock(b, catList, referenceDateIso));
       }
 
       /* ================================================================

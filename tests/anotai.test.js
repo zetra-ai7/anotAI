@@ -125,7 +125,7 @@ function loadFrontendEngine() {
   assert.ok(idx > 0, 'Debe existir la sección DOM REFERENCES');
   const code =
     scriptMatch[1].slice(0, idx) +
-    '\nmodule.exports = { EXAMPLE_CATALOG, parseTextToOrders, hydrateDraftFromCatalog, buildOrderSnapshot, computeOrderFinancials, computeUnitMetrics, matchCatalogProduct, buildWhatsAppSummary, normalizeChileanPhoneForWa, buildOrderWhatsAppConfirmation, buildWhatsAppOrderUrl, buildProductionSummary, buildOrdersCsv, buildBackupPayload, parseBackupPayload, getLocalIsoDate, parseBulkCatalogText, mergeCatalogProducts, formatCatalogAsText };';
+    '\nmodule.exports = { EXAMPLE_CATALOG, parseTextToOrders, hydrateDraftFromCatalog, buildOrderSnapshot, computeOrderFinancials, computeUnitMetrics, matchCatalogProduct, buildWhatsAppSummary, normalizeChileanPhoneForWa, buildOrderWhatsAppConfirmation, buildWhatsAppOrderUrl, buildProductionSummary, buildOrdersCsv, buildBackupPayload, parseBackupPayload, getLocalIsoDate, addDaysToIsoDate, formatHumanDate, parseBulkCatalogText, mergeCatalogProducts, formatCatalogAsText };';
   const sandbox = {
     module: { exports: {} },
     console,
@@ -867,6 +867,51 @@ test('Exportar CSV (Excel) y Respaldar/Restaurar JSON conservan todos los campos
   assert.equal(restored.orders[0].gananciaCLP, 14500);
   assert.equal(restored.orders[0].notas, 'Sin nueces, timbre 12');
 });
+
+test('Fechas fijas — "mañana" toma la fecha del mensaje y le suma 1 día quedando fija en YYYY-MM-DD', () => {
+  const engine = loadFrontendEngine();
+  const cat = engine.EXAMPLE_CATALOG.map((p) => ({ ...p }));
+
+  // 1. Mensaje enviado el 20/12/2026 diciendo "para mañana" -> queda fijo en 2026-12-21
+  const wa1 = '[14:15, 20/12/2026] Ana López: hola quiero 1 torta tres leches para mañana retiro en local';
+  const r1 = engine.parseTextToOrders(wa1, cat, '2026-12-22');
+  assert.equal(r1.length, 1);
+  assert.equal(r1[0].cliente, 'Ana López');
+  assert.equal(r1[0].fechaEntrega, '2026-12-21');
+  assert.equal(r1[0].horaEntrega, ''); // Nunca toma la hora 14:15 del encabezado
+
+  // 2. Formato con guión (15/12/2026) diciendo "pa hoy" -> queda fijo en 2026-12-15
+  const wa2 = '15/12/2026, 09:30 - Mati: 2 cajitas brownie pa hoy a las 18:00 retiro';
+  const r2 = engine.parseTextToOrders(wa2, cat, '2026-12-22');
+  assert.equal(r2[0].fechaEntrega, '2026-12-15');
+  assert.equal(r2[0].horaEntrega, '18:00');
+
+  // 3. Formato [DD/MM/YYYY, HH:MM] diciendo "pasado mañana" -> suma 2 días a 2026-12-18 = 2026-12-20
+  const wa3 = '[18/12/2026, 10:00] Fran: 1 pie de limón pasado mañana';
+  const r3 = engine.parseTextToOrders(wa3, cat, '2026-12-22');
+  assert.equal(r3[0].fechaEntrega, '2026-12-20');
+
+  // 4. Sin encabezado de fecha: toma fecha actual (2026-12-22) + 1 día = 2026-12-23 fijo
+  const plain = 'Hola soy Diego, quiero 1 pie de limón para mañana retiro';
+  const r4 = engine.parseTextToOrders(plain, cat, '2026-12-22');
+  assert.equal(r4[0].fechaEntrega, '2026-12-23');
+  const saved = engine.buildOrderSnapshot(engine.hydrateDraftFromCatalog(r4[0], cat));
+  assert.equal(saved.fechaEntrega, '2026-12-23');
+
+  // 5. formatHumanDate siempre muestra el día calendario fijo (no solo "Mañana")
+  const tomorrowIso = engine.getLocalIsoDate(1);
+  const tomorrowDay = String(Number(tomorrowIso.split('-')[2]));
+  const humanLabel = engine.formatHumanDate(tomorrowIso);
+  assert.match(humanLabel, new RegExp(`\\b${tomorrowDay}\\b`));
+  assert.match(humanLabel, /\(Mañana\)/);
+
+  // 6. Prompt de Gemini instruye explícitamente sumar +1 día desde la fecha del encabezado del mensaje
+  const { buildSystemPrompt } = require('../api/_gemini.js');
+  const prompt = buildSystemPrompt('2026-12-22', [], 'text');
+  assert.match(prompt, /USA LA FECHA DE ESE MENSAJE como fecha base/i);
+  assert.match(prompt, /fecha del mensaje \+ 1 d[ií]a/i);
+});
+
 
 
 
