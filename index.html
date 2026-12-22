@@ -1379,6 +1379,73 @@
       border: 1px solid var(--border-subtle);
     }
 
+    .bulk-preview-box {
+      border: 1px solid var(--emerald-border);
+      background: #f8fffb;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bulk-preview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--emerald-ink);
+    }
+
+    .bulk-preview-scroll {
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+
+    .bulk-preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    .bulk-preview-table th,
+    .bulk-preview-table td {
+      padding: 7px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    .bulk-preview-table th {
+      background: var(--bg-inset);
+      color: var(--ink-secondary);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .bulk-preview-table td.num,
+    .bulk-preview-table th.num {
+      text-align: right;
+    }
+
+    .bulk-preview-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .bulk-preview-alias {
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--ink-muted);
+    }
+
     /* Empty State */
     .empty-state {
       padding: 36px 20px;
@@ -1878,12 +1945,66 @@
         </div>
       </section>
 
+      <section class="panel" aria-labelledby="catalogBulkTitle">
+        <div class="panel-header">
+          <div>
+            <h2 id="catalogBulkTitle" class="panel-title">Importar catálogo (copiar y pegar)</h2>
+            <p class="panel-desc">Pega una tabla desde aquí, Excel, Google Sheets o una lista separada por <code>|</code> o <code>;</code> (Nombre | Alias | Costo | Precio).</p>
+          </div>
+        </div>
+
+        <div class="panel-body" style="display:flex; flex-direction:column; gap:12px;">
+          <label for="catalogBulkInput" class="sr-only">Pegar productos del catálogo</label>
+          <textarea
+            id="catalogBulkInput"
+            class="textarea"
+            rows="4"
+            style="min-height:110px;"
+            placeholder="Pega aquí tu tabla o lista, por ejemplo:&#10;Torta tres leches (15 pers) | torta tres leches, tres leches | $11.500 | $26.000&#10;Caja de 6 brownies | brownie, brownies, cajita brownie | $3.400 | $8.500"
+          ></textarea>
+
+          <div id="catalogBulkPreview" class="bulk-preview-box" hidden>
+            <div class="bulk-preview-head">
+              <span id="catalogBulkCount">0 productos detectados</span>
+              <span style="font-weight:500; color:var(--ink-secondary);">Si el nombre ya existe, se actualizará su precio/costo/alias.</span>
+            </div>
+            <div class="bulk-preview-scroll">
+              <table class="bulk-preview-table">
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th>Alias</th>
+                    <th class="num">Costo</th>
+                    <th class="num">Precio</th>
+                    <th class="num">Margen</th>
+                  </tr>
+                </thead>
+                <tbody id="catalogBulkPreviewBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span id="catalogBulkHint" style="font-size:0.76rem; color:var(--ink-muted);">
+              Acepta tablas copiadas del chat, Excel/Sheets, o líneas como <code>Producto | Costo | Precio</code> y <code>Producto - $Precio</code>.
+            </span>
+            <div style="display:flex; gap:8px;">
+              <button id="btnClearBulkCatalog" type="button" class="btn btn-soft btn-sm">Limpiar</button>
+              <button id="btnImportBulkCatalog" type="button" class="btn btn-emerald btn-sm">Importar al catálogo</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="panel" aria-labelledby="catalogListTitle">
         <div class="panel-header">
           <div>
             <h2 id="catalogListTitle" class="panel-title">Tus productos (<span id="catalogTotalLabel" class="tabular">0</span>)</h2>
             <p class="panel-desc">Usa alias frecuentes de WhatsApp para mejorar el match automático.</p>
           </div>
+          <button id="btnCopyCatalog" type="button" class="btn btn-secondary btn-sm">
+            Copiar catálogo
+          </button>
         </div>
         <div class="panel-body">
           <div id="catalogList" class="catalog-list"></div>
@@ -3140,6 +3261,224 @@
       }
 
       /* ================================================================
+         BULK CATALOG COPY / PASTE PARSER (TABLAS MARKDOWN, EXCEL, |, ;)
+      ================================================================ */
+      function stripMarkdownCell(str) {
+        let s = String(str || '').trim();
+        s = s.replace(/^\\+/, '');
+        // Quita envoltorios Markdown como **texto**, __texto__, `texto`
+        for (let i = 0; i < 3; i++) {
+          const next = s
+            .replace(/^\*\*(.+)\*\*$/, '$1')
+            .replace(/^__(.+)__$/, '$1')
+            .replace(/^`(.+)`$/, '$1')
+            .replace(/^"(.+)"$/, '$1')
+            .trim();
+          if (next === s) break;
+          s = next;
+        }
+        return s.replace(/\\\$/g, '$').trim();
+      }
+
+      function parseClpNumberCell(rawVal) {
+        const s = stripMarkdownCell(rawVal);
+        if (!s) return null;
+        const lower = normalizeAccents(s.toLowerCase()).trim();
+
+        // Formatos abreviados chilenos: "15 lucas", "15k", "15.5k", "15 mil"
+        const kMatch = lower.match(/^\$?\s*(\d+(?:[.,]\d+)?)\s*(?:k|lucas?|mil)\s*(?:clp|pesos)?$/i);
+        if (kMatch) {
+          const num = parseFloat(kMatch[1].replace(',', '.'));
+          return Number.isFinite(num) && num >= 0 ? Math.round(num * 1000) : null;
+        }
+
+        // Quita símbolo $ y sufijo CLP/pesos; rechaza si quedan letras
+        const cleaned = lower.replace(/^\$\s*/, '').replace(/\s*(?:clp|pesos)\s*$/i, '').trim();
+        if (!cleaned || /[a-z]/i.test(cleaned)) return null;
+
+        // Solo dígitos, puntos, comas y espacios
+        if (!/^\d[\d.,\s]*$/.test(cleaned)) return null;
+        const digitsOnly = cleaned.replace(/[.,\s]/g, '');
+        if (!digitsOnly) return null;
+        const num = parseInt(digitsOnly, 10);
+        return Number.isFinite(num) && num >= 0 ? num : null;
+      }
+
+      function splitCatalogLine(rawLine) {
+        const trimmed = String(rawLine || '').trim();
+        if (!trimmed) return [];
+
+        // Ignorar separadores de tabla Markdown como | :--- | :--- | ---: |
+        if (/^\|?[\s:|-]+\|?$/.test(trimmed) && /-/.test(trimmed)) return [];
+
+        if (trimmed.includes('\t')) {
+          return trimmed.split('\t').map(stripMarkdownCell);
+        }
+
+        if (trimmed.includes('|')) {
+          const inner = trimmed.replace(/^\|/, '').replace(/\|$/, '');
+          return inner.split('|').map(stripMarkdownCell);
+        }
+
+        if (trimmed.includes(';')) {
+          return trimmed.split(';').map(stripMarkdownCell);
+        }
+
+        return [stripMarkdownCell(trimmed)];
+      }
+
+      function detectCatalogHeaderMap(cells) {
+        if (!Array.isArray(cells) || cells.length < 2) return null;
+        const norms = cells.map((c) => normalizeAccents(String(c || '').toLowerCase()));
+        const nameIdx = norms.findIndex((c) => /\b(?:producto|nombre|item|articulo|descripcion)\b/.test(c));
+        const aliasIdx = norms.findIndex((c) => /\b(?:alias|sinonimo|whatsapp|palabras?)\b/.test(c));
+        const costIdx = norms.findIndex((c) => /\b(?:costo|coste|produccion)\b/.test(c));
+        const priceIdx = norms.findIndex(
+          (c, i) => i !== costIdx && /\b(?:precio|venta|valor|pvp)\b/.test(c)
+        );
+        if (nameIdx !== -1 && (priceIdx !== -1 || costIdx !== -1 || aliasIdx !== -1)) {
+          return { nameIdx, aliasIdx, costIdx, priceIdx };
+        }
+        return null;
+      }
+
+      function parseBulkCatalogText(rawText) {
+        const lines = String(rawText || '')
+          .replace(/\r\n/g, '\n')
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean);
+
+        const parsed = [];
+        let headerMap = null;
+
+        for (const line of lines) {
+          const cells = splitCatalogLine(line);
+          if (cells.length === 0) continue;
+
+          if (!headerMap) {
+            const maybeHeader = detectCatalogHeaderMap(cells);
+            if (maybeHeader) {
+              headerMap = maybeHeader;
+              continue;
+            }
+          } else if (detectCatalogHeaderMap(cells)) {
+            continue;
+          }
+
+          let nombre = '';
+          let alias = '';
+          let costoCLP = 0;
+          let precioCLP = null;
+
+          if (headerMap && cells.length >= 2) {
+            nombre = cells[headerMap.nameIdx] || '';
+            if (headerMap.aliasIdx !== -1) alias = cells[headerMap.aliasIdx] || '';
+            if (headerMap.costIdx !== -1) {
+              const cVal = parseClpNumberCell(cells[headerMap.costIdx]);
+              costoCLP = cVal !== null ? cVal : 0;
+            }
+            if (headerMap.priceIdx !== -1) {
+              const pVal = parseClpNumberCell(cells[headerMap.priceIdx]);
+              precioCLP = pVal !== null ? pVal : 0;
+            }
+          } else if (cells.length >= 4) {
+            // Formato estándar: Producto | Alias | Costo | Precio
+            nombre = cells[0] || '';
+            alias = cells[1] || '';
+            const cVal = parseClpNumberCell(cells[2]);
+            const pVal = parseClpNumberCell(cells[3]);
+            costoCLP = cVal !== null ? cVal : 0;
+            precioCLP = pVal !== null ? pVal : 0;
+          } else if (cells.length === 3) {
+            nombre = cells[0] || '';
+            const c1 = parseClpNumberCell(cells[1]);
+            const c2 = parseClpNumberCell(cells[2]);
+            if (c1 !== null && c2 !== null) {
+              // Producto | Costo | Precio
+              costoCLP = c1;
+              precioCLP = c2;
+            } else if (c2 !== null) {
+              // Producto | Alias | Precio
+              alias = cells[1] || '';
+              costoCLP = 0;
+              precioCLP = c2;
+            } else {
+              continue;
+            }
+          } else if (cells.length === 2) {
+            nombre = cells[0] || '';
+            const pVal = parseClpNumberCell(cells[1]);
+            if (pVal === null) continue;
+            costoCLP = 0;
+            precioCLP = pVal;
+          } else if (cells.length === 1) {
+            // Línea libre: "Torta tres leches - $26.000" o "Brownies: 8.500"
+            const single = cells[0].replace(/^[-•*▪◦]\s*/, '').trim();
+            const m = single.match(
+              /^(.+?)\s*(?:[-–—:=]\s*|\s+(?=\$))(\$?\s*\d[\d.,]*(?:\s*(?:k|lucas?|mil|clp|pesos))?)\s*$/i
+            );
+            if (!m) continue;
+            const pVal = parseClpNumberCell(m[2]);
+            if (pVal === null) continue;
+            nombre = m[1].trim();
+            costoCLP = 0;
+            precioCLP = pVal;
+          }
+
+          nombre = stripMarkdownCell(nombre);
+          alias = stripMarkdownCell(alias);
+          if (!nombre || !/[a-záéíóúñ]/i.test(nombre)) continue;
+          if (precioCLP === null) precioCLP = 0;
+
+          parsed.push({
+            nombre,
+            alias,
+            costoCLP: Math.max(0, Math.round(costoCLP)),
+            precioCLP: Math.max(0, Math.round(precioCLP)),
+          });
+        }
+
+        return parsed;
+      }
+
+      function mergeCatalogProducts(existingList, importedItems) {
+        const nextCatalog = (Array.isArray(existingList) ? existingList : []).map((p) => ({ ...p }));
+        let addedCount = 0;
+        let updatedCount = 0;
+
+        for (const item of Array.isArray(importedItems) ? importedItems : []) {
+          const normName = normalizeForMatch(item.nombre);
+          if (!normName) continue;
+          const idx = nextCatalog.findIndex((p) => normalizeForMatch(p.nombre) === normName);
+          if (idx !== -1) {
+            const current = nextCatalog[idx];
+            nextCatalog[idx] = normalizeCatalogProduct({
+              id: current.id,
+              nombre: item.nombre,
+              alias: item.alias || current.alias,
+              costoCLP: item.costoCLP,
+              precioCLP: item.precioCLP,
+            });
+            updatedCount += 1;
+          } else {
+            nextCatalog.push(normalizeCatalogProduct(item));
+            addedCount += 1;
+          }
+        }
+
+        return { nextCatalog, addedCount, updatedCount };
+      }
+
+      function formatCatalogAsText(catList = catalog) {
+        const header = 'Producto\tAlias\tCosto CLP\tPrecio CLP';
+        const rows = (Array.isArray(catList) ? catList : []).map(
+          (p) => `${p.nombre}\t${p.alias || ''}\t${formatCLP(p.costoCLP)}\t${formatCLP(p.precioCLP)}`
+        );
+        return [header, ...rows].join('\n');
+      }
+
+      /* ================================================================
          DOM REFERENCES
       ================================================================ */
       const els = {
@@ -3222,6 +3561,13 @@
         btnSaveCatalogProduct: document.getElementById('btnSaveCatalogProduct'),
         btnCancelCatalogEdit: document.getElementById('btnCancelCatalogEdit'),
         btnLoadCatalogExample: document.getElementById('btnLoadCatalogExample'),
+        catalogBulkInput: document.getElementById('catalogBulkInput'),
+        catalogBulkPreview: document.getElementById('catalogBulkPreview'),
+        catalogBulkCount: document.getElementById('catalogBulkCount'),
+        catalogBulkPreviewBody: document.getElementById('catalogBulkPreviewBody'),
+        btnClearBulkCatalog: document.getElementById('btnClearBulkCatalog'),
+        btnImportBulkCatalog: document.getElementById('btnImportBulkCatalog'),
+        btnCopyCatalog: document.getElementById('btnCopyCatalog'),
         catalogTotalLabel: document.getElementById('catalogTotalLabel'),
         catalogList: document.getElementById('catalogList'),
 
@@ -3340,6 +3686,68 @@
         saveCatalog();
         renderAll();
         if (!silent) showToast(`Catálogo de ejemplo cargado (${toAdd.length} productos).`);
+      }
+
+      function updateBulkCatalogPreview() {
+        const raw = els.catalogBulkInput.value;
+        const parsed = parseBulkCatalogText(raw);
+        if (parsed.length === 0) {
+          els.catalogBulkPreview.hidden = true;
+          els.catalogBulkPreviewBody.innerHTML = '';
+          return;
+        }
+
+        els.catalogBulkCount.textContent = `${parsed.length} ${parsed.length === 1 ? 'producto detectado' : 'productos detectados'}`;
+        els.catalogBulkPreviewBody.innerHTML = parsed
+          .map((item) => {
+            const { margenPct, ganancia } = computeUnitMetrics(item.precioCLP, item.costoCLP);
+            return `
+              <tr>
+                <td><strong>${escapeHtml(item.nombre)}</strong></td>
+                <td class="bulk-preview-alias" title="${escapeHtml(item.alias)}">${escapeHtml(item.alias || '—')}</td>
+                <td class="num tabular">${formatCLP(item.costoCLP)}</td>
+                <td class="num tabular"><strong>${formatCLP(item.precioCLP)}</strong></td>
+                <td class="num tabular ${ganancia < 0 ? 'is-negative' : ''}">${formatMarginPct(margenPct)}</td>
+              </tr>
+            `;
+          })
+          .join('');
+        els.catalogBulkPreview.hidden = false;
+      }
+
+      function handleImportBulkCatalog() {
+        const raw = els.catalogBulkInput.value.trim();
+        if (!raw) {
+          showToast('Pega primero una tabla o lista de productos para importar.');
+          els.catalogBulkInput.focus();
+          return;
+        }
+        const parsed = parseBulkCatalogText(raw);
+        if (parsed.length === 0) {
+          showToast('No detecté productos válidos. Usa formato "Nombre | Alias | Costo | Precio" o pega una tabla.');
+          return;
+        }
+
+        const { nextCatalog, addedCount, updatedCount } = mergeCatalogProducts(catalog, parsed);
+        catalog = nextCatalog;
+        saveCatalog();
+        els.catalogBulkInput.value = '';
+        updateBulkCatalogPreview();
+        renderAll();
+
+        const parts = [];
+        if (addedCount > 0) parts.push(`${addedCount} agregado${addedCount === 1 ? '' : 's'}`);
+        if (updatedCount > 0) parts.push(`${updatedCount} actualizado${updatedCount === 1 ? '' : 's'}`);
+        showToast(`Catálogo importado (${parts.join(', ')}).`);
+      }
+
+      async function handleCopyCatalog() {
+        if (catalog.length === 0) {
+          showToast('Tu catálogo está vacío.');
+          return;
+        }
+        const copied = await copyTextToClipboard(formatCatalogAsText(catalog));
+        showToast(copied ? 'Catálogo copiado (puedes pegarlo en Excel, Sheets o aquí).' : 'No se pudo copiar el catálogo.');
       }
 
       function deleteCatalogProduct(id) {
@@ -4700,6 +5108,15 @@
         els.btnBannerLoadCatalog.addEventListener('click', () => loadExampleCatalog());
         els.btnBannerGoCatalog.addEventListener('click', () => setActiveView('catalogo'));
         els.btnLoadCatalogExample.addEventListener('click', () => loadExampleCatalog());
+
+        els.catalogBulkInput.addEventListener('input', updateBulkCatalogPreview);
+        els.btnClearBulkCatalog.addEventListener('click', () => {
+          els.catalogBulkInput.value = '';
+          updateBulkCatalogPreview();
+          els.catalogBulkInput.focus();
+        });
+        els.btnImportBulkCatalog.addEventListener('click', handleImportBulkCatalog);
+        els.btnCopyCatalog.addEventListener('click', handleCopyCatalog);
 
         els.catProdCost.addEventListener('input', updateCatalogLivePreview);
         els.catProdPrice.addEventListener('input', updateCatalogLivePreview);

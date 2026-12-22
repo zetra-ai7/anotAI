@@ -105,7 +105,7 @@ function loadFrontendEngine() {
   assert.ok(idx > 0, 'Debe existir la sección DOM REFERENCES');
   const code =
     scriptMatch[1].slice(0, idx) +
-    '\nmodule.exports = { EXAMPLE_CATALOG, parseTextToOrders, hydrateDraftFromCatalog, buildOrderSnapshot, computeOrderFinancials, computeUnitMetrics, matchCatalogProduct, buildWhatsAppSummary, getLocalIsoDate };';
+    '\nmodule.exports = { EXAMPLE_CATALOG, parseTextToOrders, hydrateDraftFromCatalog, buildOrderSnapshot, computeOrderFinancials, computeUnitMetrics, matchCatalogProduct, buildWhatsAppSummary, getLocalIsoDate, parseBulkCatalogText, mergeCatalogProducts, formatCatalogAsText };';
   const sandbox = {
     module: { exports: {} },
     console,
@@ -519,4 +519,84 @@ test('Respaldo local — bloque desafiante de 3 pedidos chilenos mal escritos si
   assert.match(o3.items[1].nombre, /galletas de pistacho/i);
   assert.equal(o3.totalCLP, 9500);
 });
+
+test('Catálogo copiar y pegar — soporta tablas Markdown, Excel/Sheets (TSV), listas y actualización sin duplicar', () => {
+  const engine = loadFrontendEngine();
+
+  // 1. Tabla Markdown tal cual copiada desde el chat
+  const markdownTable = [
+    '| Producto | Alias (cómo lo piden por WhatsApp) | Costo CLP | Precio CLP |',
+    '| :--- | :--- | ---: | ---: |',
+    '| **Torta tres leches (15 pers)** | `torta tres leches, tres leches, torta` | $11.500 | $26.000 |',
+    '| **Caja de 6 brownies** | `brownie, brownies, cajita brownie` | $3.400 | $8.500 |',
+  ].join('\n');
+
+  const fromMd = engine.parseBulkCatalogText(markdownTable);
+  assert.equal(fromMd.length, 2);
+  assert.deepEqual({ ...fromMd[0] }, {
+    nombre: 'Torta tres leches (15 pers)',
+    alias: 'torta tres leches, tres leches, torta',
+    costoCLP: 11500,
+    precioCLP: 26000,
+  });
+  assert.deepEqual({ ...fromMd[1] }, {
+    nombre: 'Caja de 6 brownies',
+    alias: 'brownie, brownies, cajita brownie',
+    costoCLP: 3400,
+    precioCLP: 8500,
+  });
+
+  // 2. Tabla renderizada copiada desde navegador / Excel / Google Sheets (separada por TAB)
+  const tsvTable = [
+    'Producto\tAlias (cómo lo piden por WhatsApp)\tCosto CLP\tPrecio CLP',
+    'Pie de limón casero\tpie de limon, pie limon, pie\t$5.200\t$12.500',
+    'Empanada de pino horneada\tempanada de pino, empanadas\t$1.050\t$2.400',
+  ].join('\n');
+
+  const fromTsv = engine.parseBulkCatalogText(tsvTable);
+  assert.equal(fromTsv.length, 2);
+  assert.equal(fromTsv[0].nombre, 'Pie de limón casero');
+  assert.equal(fromTsv[0].costoCLP, 5200);
+  assert.equal(fromTsv[0].precioCLP, 12500);
+
+  // 3. Formatos cortos (encabezado invertido Precio/Costo y líneas simples)
+  const mixed = [
+    'Producto | Precio | Costo',
+    'Kuchen de frambuesa | 15.500 | 6.800',
+    'Galletas de pistacho - $4.500',
+  ].join('\n');
+  const fromMixed = engine.parseBulkCatalogText(mixed);
+  assert.equal(fromMixed.length, 2);
+  assert.equal(fromMixed[0].precioCLP, 15500);
+  assert.equal(fromMixed[0].costoCLP, 6800);
+  assert.equal(fromMixed[1].nombre, 'Galletas de pistacho');
+  assert.equal(fromMixed[1].precioCLP, 4500);
+  assert.equal(fromMixed[1].costoCLP, 0);
+
+  // 4. Merge: actualiza producto existente conservando su ID y agrega nuevos
+  const existing = [
+    {
+      id: 'cat_torta_tres_leches',
+      nombre: 'Torta tres leches (15 pers)',
+      alias: 'tres leches',
+      costoCLP: 10000,
+      precioCLP: 24000,
+    },
+  ];
+  const merged = engine.mergeCatalogProducts(existing, fromMd);
+  assert.equal(merged.updatedCount, 1);
+  assert.equal(merged.addedCount, 1);
+  assert.equal(merged.nextCatalog.length, 2);
+  assert.equal(merged.nextCatalog[0].id, 'cat_torta_tres_leches');
+  assert.equal(merged.nextCatalog[0].precioCLP, 26000);
+  assert.equal(merged.nextCatalog[0].costoCLP, 11500);
+
+  // 5. Round-trip: Copiar catálogo -> Pegar catálogo devuelve exactamente lo mismo
+  const exported = engine.formatCatalogAsText(merged.nextCatalog);
+  const reimported = engine.parseBulkCatalogText(exported);
+  assert.equal(reimported.length, 2);
+  assert.equal(reimported[0].precioCLP, 26000);
+  assert.equal(reimported[1].nombre, 'Caja de 6 brownies');
+});
+
 
