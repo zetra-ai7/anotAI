@@ -2142,11 +2142,22 @@
       let lastDeletedOrder = null;
       let lastDeletedCatalog = null;
 
-      // Web Speech API state
+      // Dictado por voz (Web Speech API + respaldo automático MediaRecorder -> Gemini IA)
       let recognition = null;
       let isRecording = false;
+      let recordingMode = 'speech'; // 'speech' | 'media'
+      let preferMediaDictation = false;
       let speechBaseText = '';
       let speechFinalChunk = '';
+      let speechInterimChunk = '';
+      let userStoppedDictation = false;
+      let speechGotAnyResult = false;
+      let speechFallbackPending = false;
+      let mediaRecorder = null;
+      let mediaStream = null;
+      let mediaChunks = [];
+      let mediaTimerId = null;
+      let mediaStartedAt = 0;
 
       /* ================================================================
          DATE, CURRENCY & FINANCIAL CALCULATIONS (100% DETERMINISTIC)
@@ -4702,10 +4713,11 @@
       }
 
       /* ================================================================
-         WEB SPEECH API (DICTADO EN ES-CL, $0)
+         DICTADO POR VOZ HÍBRIDO (WEB SPEECH ES-CL + RESPALDO GEMINI IA)
       ================================================================ */
-      function setDictationUI(recording) {
+      function setDictationUI(recording, statusMessage = '') {
         isRecording = recording;
+        els.btnDictate.disabled = false;
         els.btnDictate.setAttribute('aria-pressed', String(recording));
         els.btnDictate.classList.toggle('btn-recording', recording);
         els.btnDictate.classList.toggle('btn-secondary', !recording);
@@ -4715,7 +4727,8 @@
           els.dictateIcon = document.getElementById('dictateIcon');
           els.dictateLabel.textContent = 'Detener dictado';
           els.interimBar.hidden = false;
-          els.interimText.textContent = 'Escuchando en español de Chile (es-CL)...';
+          els.interimText.textContent =
+            statusMessage || 'Escuchando en español de Chile (es-CL)...';
         } else {
           els.dictateIcon.outerHTML = `
             <svg id="dictateIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -4730,19 +4743,393 @@
         }
       }
 
-      function toggleDictation() {
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRecognition) {
+      function setDictationProcessingUI(processing) {
+        els.btnDictate.disabled = processing;
+        if (processing) {
+          els.btnDictate.classList.remove('btn-recording');
+          els.btnDictate.classList.add('btn-secondary');
+          els.dictateIcon.outerHTML = '<span id="dictateIcon" class="spinner" aria-hidden="true"></span>';
+          els.dictateIcon = document.getElementById('dictateIcon');
+          els.dictateLabel.textContent = 'Transcribiendo con IA...';
+          els.interimBar.hidden = false;
+          els.interimText.textContent = 'Transcribiendo tu voz y ordenando el pedido con Gemini IA...';
+        } else {
+          setDictationUI(false);
+        }
+      }
+
+      function canUseMediaRecorderDictation() {
+        return Boolean(
+          window.location.protocol !== 'file:' &&
+            navigator.mediaDevices &&
+            typeof navigator.mediaDevices.getUserMedia === 'function' &&
+            typeof window.MediaRecorder === 'function'
+        );
+      }
+
+      function stopMediaStreamTracks() {
+        if (mediaTimerId) {
+          clearInterval(mediaTimerId);
+          mediaTimerId = null;
+        }
+        if (mediaStream) {
+          try {
+            mediaStream.getTracks().forEach((t) => t.stop());
+          } catch (_) {}
+          mediaStream = null;
+        }
+      }
+
+      function pickRecorderMimeType() {
+        if (typeof window.MediaRecorder !== 'function' || typeof MediaRecorder.isTypeSupported !== 'function') {
+          return '';
+        }
+        const candidates = [
+          'audio/webm;codecs=opus',
+          'audio/webm',
+          'audio/ogg;codecs=opus',
+          'audio/mp4',
+        ];
+        return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || '';
+      }
+
+      function formatElapsedSec(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const mins = Math.floor(totalSec / 60);
+        const secs = String(totalSec % 60).padStart(2, '0');
+        return `${mins}:${secs}`;
+      }
+
+      async function processRecordedDictationBlob(blob, mimeType) {
+        if (!blob || blob.size < 400) {
+          setDictationUI(false);
           showNotice(
-            'warn',
-            'Tu navegador no admite dictado por micrófono',
-            'Usa Google Chrome, Microsoft Edge o Safari para dictar en vivo. De todas formas puedes pegar mensajes o subir un audio de WhatsApp.'
+            'info',
+            'Grabación muy corta',
+            'Mantén el micrófono activo mientras hablas y luego aprieta <strong>Detener dictado</strong>.'
           );
           return;
         }
 
-        if (isRecording && recognition) {
-          try { recognition.stop(); } catch (_) {}
+        if (blob.size > MAX_AUDIO_BYTES) {
+          setDictationUI(false);
+          showNotice('warn', 'El audio superó el límite de 4 MB', 'Dicta un mensaje un poco más corto.');
+          return;
+        }
+
+        setDictationProcessingUI(true);
+        try {
+          const audioBase64 = await fileToBase64(blob);
+          const cleanMime = (mimeType || blob.type || 'audio/webm').split(';')[0].trim() || 'audio/webm';
+          const ext = cleanMime.includes('mp4') ? 'm4a' : cleanMime.includes('ogg') ? 'ogg' : 'webm';
+
+          const response = await fetch('/api/parse-audio', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              audioBase64,
+              mimeType: cleanMime,
+              fileName: `dictado.${ext}`,
+              catalog: getCatalogForApi(),
+              todayDate: getChileTodayIsoDate(),
+            }),
+          });
+
+          const contentType = response.headers.get('content-type') || '';
+          if (!contentType.includes('application/json')) {
+            showVercelSetupNotice('El endpoint /api/parse-audio no está activo en este servidor.');
+            return;
+          }
+
+          const payload = await response.json();
+          if (!response.ok) {
+            if (payload.code === 'MISSING_API_KEY' || response.status === 404 || response.status === 405) {
+              showVercelSetupNotice(payload.error || 'Falta configurar GEMINI_API_KEY en Vercel.');
+            } else {
+              showNotice(
+                'error',
+                'No se pudo transcribir el dictado',
+                escapeHtml(payload.error || 'Intenta nuevamente o pega el texto del pedido.')
+              );
+            }
+            return;
+          }
+
+          const transcript = typeof payload.transcripcion === 'string' ? payload.transcripcion.trim() : '';
+          if (transcript) {
+            els.orderInput.value = (speechBaseText + transcript).trim();
+          }
+
+          const extracted = Array.isArray(payload.pedidos)
+            ? payload.pedidos.map((p) => hydrateDraftFromCatalog(p, catalog))
+            : [];
+
+          if (extracted.length === 0) {
+            showNotice(
+              'info',
+              transcript ? 'Dictado transcrito' : 'No se escuchó voz clara',
+              transcript
+                ? 'Agregamos tu dictado al cuadro de texto. Edítalo si quieres y aprieta <strong>Ordenar pedido</strong>.'
+                : 'Habla un poco más cerca del micrófono e intenta nuevamente.'
+            );
+            return;
+          }
+
+          drafts = extracted;
+          renderStaging(transcript, 'gemini');
+          els.stagingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          showToast(
+            extracted.length === 1
+              ? 'Dictado procesado con IA: 1 pedido listo para revisar.'
+              : `Dictado procesado con IA: ${extracted.length} pedidos listos para revisar.`
+          );
+        } catch (_) {
+          showNotice(
+            'error',
+            'Error de conexión al transcribir',
+            'No pudimos conectar con el servidor de IA. Intenta nuevamente.'
+          );
+        } finally {
+          setDictationProcessingUI(false);
+        }
+      }
+
+      async function startMediaDictation(autoSwitched = false) {
+        if (!canUseMediaRecorderDictation()) {
+          showNotice(
+            'warn',
+            'Tu navegador no permite grabar desde el micrófono',
+            'Usa Chrome, Edge o Safari en HTTPS, o sube un audio de WhatsApp con el botón de al lado.'
+          );
+          return;
+        }
+
+        hideNotice();
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (err) {
+          const name = (err && err.name) || '';
+          if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+            showNotice(
+              'warn',
+              'Permiso de micrófono bloqueado',
+              'Haz clic en el ícono a la izquierda de la dirección web arriba (candado o ajustes), activa <strong>Micrófono → Permitir</strong> y recarga la página.'
+            );
+          } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+            showNotice(
+              'warn',
+              'No se detectó ningún micrófono',
+              'Conecta un micrófono o revisa en tu computador/celular que haya un micrófono activo.'
+            );
+          } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+            showNotice(
+              'warn',
+              'El micrófono está ocupado por otra aplicación',
+              'Cierra otras pestañas o programas que estén usando el micrófono e intenta de nuevo.'
+            );
+          } else {
+            showNotice(
+              'warn',
+              'No se pudo abrir el micrófono',
+              `Detalle: ${escapeHtml(err && err.message ? err.message : 'permiso o dispositivo no disponible')}.`
+            );
+          }
+          setDictationUI(false);
+          return;
+        }
+
+        try {
+          const mimeType = pickRecorderMimeType();
+          mediaChunks = [];
+          mediaRecorder = mimeType
+            ? new MediaRecorder(mediaStream, { mimeType })
+            : new MediaRecorder(mediaStream);
+
+          mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) mediaChunks.push(ev.data);
+          };
+
+          mediaRecorder.onerror = () => {
+            stopMediaStreamTracks();
+            setDictationUI(false);
+            showNotice('warn', 'La grabación se detuvo', 'Intenta nuevamente o sube un audio de WhatsApp.');
+          };
+
+          mediaRecorder.onstop = () => {
+            const finalMime = (mediaRecorder && mediaRecorder.mimeType) || mimeType || 'audio/webm';
+            const chunksCopy = mediaChunks.slice();
+            mediaChunks = [];
+            stopMediaStreamTracks();
+            const blob = new Blob(chunksCopy, { type: finalMime });
+            processRecordedDictationBlob(blob, finalMime);
+          };
+
+          recordingMode = 'media';
+          mediaStartedAt = Date.now();
+          mediaRecorder.start(250);
+          setDictationUI(
+            true,
+            'Grabando voz con Gemini IA (0:00)... Habla tu pedido y luego aprieta "Detener dictado".'
+          );
+          if (autoSwitched) {
+            showToast('Usando dictado directo con Gemini IA.');
+          }
+          mediaTimerId = setInterval(() => {
+            if (!isRecording || recordingMode !== 'media') return;
+            const elapsed = formatElapsedSec(Date.now() - mediaStartedAt);
+            els.interimText.textContent = `Grabando voz con Gemini IA (${elapsed})... Habla y aprieta "Detener dictado".`;
+          }, 500);
+        } catch (_) {
+          stopMediaStreamTracks();
+          setDictationUI(false);
+          showNotice('warn', 'No se pudo iniciar la grabación', 'Intenta nuevamente o sube un audio de WhatsApp.');
+        }
+      }
+
+      function showGeminiMicFallbackNotice(title, reasonText) {
+        const switchBtn = canUseMediaRecorderDictation()
+          ? '<br><button type="button" class="btn btn-emerald btn-sm" data-action="use-gemini-mic" style="margin-top:8px;">Grabar dictado con Gemini IA</button>'
+          : '';
+        showNotice('info', title, `${escapeHtml(reasonText)}${switchBtn}`);
+      }
+
+      function startWebSpeechDictation(lang = 'es-CL') {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          if (canUseMediaRecorderDictation()) {
+            preferMediaDictation = true;
+            startMediaDictation(true);
+          } else {
+            showNotice(
+              'warn',
+              'Tu navegador no admite dictado por micrófono',
+              'Usa Google Chrome, Microsoft Edge o Safari para dictar. También puedes subir un audio de WhatsApp.'
+            );
+          }
+          return;
+        }
+
+        speechFallbackPending = false;
+        try {
+          recognition = new SpeechRecognition();
+          recognition.lang = lang;
+          recognition.continuous = true;
+          recognition.interimResults = true;
+
+          recognition.onstart = () => {
+            recordingMode = 'speech';
+            setDictationUI(true, `Escuchando en vivo (${lang})... Habla y luego aprieta "Detener dictado".`);
+          };
+
+          recognition.onresult = (event) => {
+            let finalAll = '';
+            let interimAll = '';
+            for (let i = 0; i < event.results.length; i++) {
+              const res = event.results[i];
+              const transcript = res[0] ? res[0].transcript : '';
+              if (!transcript) continue;
+              if (res.isFinal) finalAll += transcript.trim() + ' ';
+              else interimAll += transcript;
+            }
+            speechFinalChunk = finalAll;
+            speechInterimChunk = interimAll;
+            if ((finalAll + interimAll).trim()) speechGotAnyResult = true;
+
+            els.orderInput.value = (speechBaseText + speechFinalChunk + speechInterimChunk).trimStart();
+            els.interimText.textContent = speechInterimChunk.trim()
+              ? `Escuchando: "${speechInterimChunk.trim()}"`
+              : `Escuchando en vivo (${lang})...`;
+          };
+
+          recognition.onerror = (event) => {
+            const err = event && event.error ? event.error : 'unknown';
+
+            if (err === 'language-not-supported' && lang === 'es-CL') {
+              speechFallbackPending = true;
+              setTimeout(() => startWebSpeechDictation('es-ES'), 80);
+              return;
+            }
+
+            if (
+              (err === 'network' || err === 'service-not-allowed' || err === 'language-not-supported') &&
+              canUseMediaRecorderDictation()
+            ) {
+              speechFallbackPending = true;
+              preferMediaDictation = true;
+              try { recognition.abort(); } catch (_) {}
+              setTimeout(() => startMediaDictation(true), 120);
+              return;
+            }
+
+            if (err === 'not-allowed') {
+              showNotice(
+                'warn',
+                'Permiso de micrófono bloqueado',
+                'Haz clic en el ícono a la izquierda de la dirección web arriba, habilita <strong>Micrófono → Permitir</strong> y vuelve a intentar.'
+              );
+            } else if (err === 'audio-capture') {
+              showNotice(
+                'warn',
+                'No se detectó micrófono',
+                'Revisa que tu micrófono esté conectado y seleccionado en el sistema.'
+              );
+            } else if (err === 'no-speech') {
+              showGeminiMicFallbackNotice(
+                'El dictado del navegador no escuchó voz',
+                'Habla más cerca del micrófono o cambia al dictado directo con Gemini IA (funciona en todos los navegadores).'
+              );
+            } else if (err !== 'aborted') {
+              showGeminiMicFallbackNotice(
+                'El dictado del navegador se detuvo',
+                `Error del navegador (${err}). Puedes usar el dictado directo con Gemini IA.`
+              );
+            }
+            setDictationUI(false);
+          };
+
+          recognition.onend = () => {
+            if (speechFallbackPending) return;
+            const combined = (speechFinalChunk + speechInterimChunk).trim();
+            if (combined) {
+              els.orderInput.value = (speechBaseText + combined).trimEnd();
+            } else if (userStoppedDictation && !speechGotAnyResult && canUseMediaRecorderDictation()) {
+              showGeminiMicFallbackNotice(
+                'El dictado del navegador no captó texto',
+                'En algunos navegadores el reconocimiento local falla. Prueba el dictado directo con Gemini IA:'
+              );
+            }
+            setDictationUI(false);
+          };
+
+          recognition.start();
+        } catch (_) {
+          if (canUseMediaRecorderDictation()) {
+            preferMediaDictation = true;
+            startMediaDictation(true);
+          } else {
+            setDictationUI(false);
+            showNotice('warn', 'No se pudo iniciar el micrófono', 'Verifica los permisos de audio del navegador.');
+          }
+        }
+      }
+
+      function toggleDictation() {
+        if (isRecording) {
+          userStoppedDictation = true;
+          if (recordingMode === 'media' && mediaRecorder && mediaRecorder.state !== 'inactive') {
+            try { mediaRecorder.stop(); } catch (_) {
+              stopMediaStreamTracks();
+              setDictationUI(false);
+            }
+            return;
+          }
+          if (recognition) {
+            const combined = (speechFinalChunk + speechInterimChunk).trim();
+            if (combined) {
+              els.orderInput.value = (speechBaseText + combined).trimEnd();
+            }
+            try { recognition.stop(); } catch (_) {}
+          }
           setDictationUI(false);
           return;
         }
@@ -4751,59 +5138,15 @@
         const existing = els.orderInput.value;
         speechBaseText = existing ? (/\s$/.test(existing) ? existing : existing + '\n') : '';
         speechFinalChunk = '';
+        speechInterimChunk = '';
+        speechGotAnyResult = false;
+        userStoppedDictation = false;
 
-        try {
-          recognition = new SpeechRecognition();
-          recognition.lang = 'es-CL';
-          recognition.continuous = true;
-          recognition.interimResults = true;
-
-          recognition.onstart = () => setDictationUI(true);
-
-          recognition.onresult = (event) => {
-            let interim = '';
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-              const res = event.results[i];
-              const transcript = res[0] ? res[0].transcript : '';
-              if (res.isFinal) speechFinalChunk += transcript.trim() + ' ';
-              else interim += transcript;
-            }
-            els.orderInput.value = (speechBaseText + speechFinalChunk + interim).trimStart();
-            els.interimText.textContent = interim.trim()
-              ? `Escuchando: "${interim.trim()}"`
-              : 'Escuchando en español de Chile (es-CL)...';
-          };
-
-          recognition.onerror = (event) => {
-            const err = event.error;
-            if (err === 'not-allowed' || err === 'service-not-allowed') {
-              showNotice(
-                'warn',
-                'Permiso de micrófono bloqueado',
-                'Habilita el micrófono en la barra de direcciones de tu navegador y vuelve a intentar.'
-              );
-            } else if (err === 'audio-capture') {
-              showNotice('warn', 'No se detectó micrófono', 'Revisa que tu micrófono esté conectado.');
-            } else if (err === 'no-speech') {
-              showNotice('info', 'No se escuchó voz', 'Habla cerca del micrófono o intenta nuevamente.');
-            } else if (err !== 'aborted') {
-              showNotice('warn', 'El dictado se detuvo', 'Intenta nuevamente o pega el texto del pedido.');
-            }
-            setDictationUI(false);
-          };
-
-          recognition.onend = () => {
-            if (speechFinalChunk) {
-              els.orderInput.value = (speechBaseText + speechFinalChunk).trimEnd();
-            }
-            setDictationUI(false);
-          };
-
-          recognition.start();
-        } catch (_) {
-          setDictationUI(false);
-          showNotice('warn', 'No se pudo iniciar el micrófono', 'Verifica los permisos de audio del navegador.');
+        if (preferMediaDictation && canUseMediaRecorderDictation()) {
+          startMediaDictation(false);
+          return;
         }
+        startWebSpeechDictation('es-CL');
       }
 
       /* ================================================================
@@ -5182,6 +5525,14 @@
         });
 
         els.btnCloseNotice.addEventListener('click', hideNotice);
+        els.captureNotice.addEventListener('click', (e) => {
+          const btn = e.target && e.target.closest ? e.target.closest('[data-action="use-gemini-mic"]') : null;
+          if (!btn) return;
+          preferMediaDictation = true;
+          const existing = els.orderInput.value;
+          speechBaseText = existing ? (/\s$/.test(existing) ? existing : existing + '\n') : '';
+          startMediaDictation(false);
+        });
         els.btnSaveAllDrafts.addEventListener('click', saveAllDrafts);
         els.btnDiscardAllDrafts.addEventListener('click', () => {
           drafts = [];
