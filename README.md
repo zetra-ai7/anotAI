@@ -1,6 +1,6 @@
 # anotAI
 
-Aplicación web en español para pequeños negocios en Chile (pastelerías, comida casera, florerías, sushi, tiendas de Instagram) que ordena pedidos recibidos por texto, dictado o nota de voz en WhatsApp y calcula automáticamente **ventas, costos, ganancias y márgenes en CLP** cruzándolos contra tu Catálogo.
+Aplicación web en español para pequeños negocios en Chile (pastelerías, comida casera, florerías, sushi, tiendas de Instagram) que ordena pedidos recibidos por texto o nota de voz en WhatsApp y calcula automáticamente **ventas, costos, ganancias y márgenes en CLP** cruzándolos contra tu Catálogo.
 
 ## Regla central de anotAI
 
@@ -13,7 +13,7 @@ El precio y el costo **nunca se extraen ni inventan** a partir de los mensajes o
 ├── index.html            # Frontend completo de anotAI (Pedidos + Catálogo, sin build)
 ├── api/
 │   ├── _gemini.js        # Módulo compartido de Gemini (match contra catálogo, sin precios)
-│   ├── parse-text.js     # POST /api/parse-text (texto y dictado, máx. 4.000 caracteres)
+│   ├── parse-text.js     # POST /api/parse-text (texto pegado, máx. 4.000 caracteres)
 │   └── parse-audio.js    # POST /api/parse-audio (notas de voz WhatsApp, máx. 4 MB)
 └── tests/
     └── anotai.test.js    # Pruebas automatizadas en Node (sin dependencias externas)

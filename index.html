@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>anotAI — Pedidos de WhatsApp con catálogo y ganancias reales</title>
-  <meta name="description" content="anotAI ordena mensajes, dictados y notas de voz de WhatsApp cruzando productos con tu catálogo para calcular ventas, costos, ganancias y márgenes en CLP." />
+  <meta name="description" content="anotAI ordena mensajes y notas de voz de WhatsApp cruzando productos con tu catálogo para calcular ventas, costos, ganancias y márgenes en CLP." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M8 6h24a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H17l-7 5v-5H8a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z' fill='%230F172A'/%3E%3Cpath d='M11 19v-2m4 4v-6m4 5v-4' stroke='%23ffffff' stroke-width='2.3' stroke-linecap='round'/%3E%3Cpath d='M23.5 19.5l3 3 5.5-6' fill='none' stroke='%2310B981' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -329,15 +329,6 @@
       color: var(--ink-primary);
     }
 
-    .btn-recording {
-      background: var(--crimson);
-      color: #fff;
-      border-color: var(--crimson);
-      box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.18);
-    }
-
-    .btn-recording:hover:not(:disabled) { background: var(--crimson-hover); }
-
     .btn-sm {
       padding: 7px 11px;
       font-size: 0.8rem;
@@ -351,19 +342,6 @@
       padding: 6px;
       width: 34px;
       height: 34px;
-    }
-
-    .recording-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #fff;
-      animation: pulse-rec 1.15s ease-in-out infinite;
-    }
-
-    @keyframes pulse-rec {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.38); opacity: 0.55; }
     }
 
     .spinner {
@@ -497,59 +475,6 @@
       border-color: var(--emerald);
       box-shadow: 0 0 0 3.5px var(--emerald-ring);
     }
-
-    .interim-bar {
-      margin-top: 8px;
-      padding: 8px 12px;
-      border-radius: var(--radius-sm);
-      background: var(--crimson-soft);
-      color: var(--crimson);
-      font-size: 0.82rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .interim-bar-main {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      flex: 1 1 220px;
-    }
-
-    .mic-meter-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--ink-secondary);
-      flex-shrink: 0;
-    }
-
-    .mic-meter-wrap[hidden] { display: none; }
-
-    .mic-meter {
-      width: 68px;
-      height: 8px;
-      border-radius: var(--radius-pill);
-      background: rgba(15, 23, 42, 0.12);
-      overflow: hidden;
-    }
-
-    .mic-meter-fill {
-      height: 100%;
-      width: 4%;
-      border-radius: var(--radius-pill);
-      background: var(--emerald);
-      transition: width 0.08s linear;
-    }
-
-    .interim-bar[hidden] { display: none; }
 
     .capture-actions {
       margin-top: 12px;
@@ -1759,7 +1684,7 @@
         <div class="panel-header">
           <div>
             <h2 id="captureTitle" class="panel-title">Ingresar pedidos desde WhatsApp o DM</h2>
-            <p class="panel-desc">Pega mensajes, dicta por micrófono o sube una nota de voz. Los precios y ganancias se calculan automáticamente con tu Catálogo.</p>
+            <p class="panel-desc">Pega mensajes o sube una nota de voz de WhatsApp. Los precios y ganancias se calculan automáticamente con tu Catálogo.</p>
           </div>
           <button id="btnLoadExample" type="button" class="btn btn-soft btn-sm">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1770,25 +1695,12 @@
         </div>
 
         <div class="panel-body">
-          <label for="orderInput" class="sr-only">Pega o dicta aquí los mensajes de pedidos</label>
+          <label for="orderInput" class="sr-only">Pega aquí los mensajes de pedidos</label>
           <textarea
             id="orderInput"
             class="capture-textarea"
             placeholder="Ej: Hola! Soy Camila Rojas (+56 9 8765 4321), quiero 1 torta tres leches y 2 cajitas brownie para mañana a las 18:30. Despacho a Av. Irarrázaval 2450 depto 804, Ñuñoa. Ya transferí!"
           ></textarea>
-
-          <div id="interimBar" class="interim-bar" hidden aria-live="polite">
-            <div class="interim-bar-main">
-              <span class="recording-dot" style="background: var(--crimson);"></span>
-              <span id="interimText">Escuchando en español de Chile (es-CL)...</span>
-            </div>
-            <div id="micMeterWrap" class="mic-meter-wrap" hidden>
-              <span>Voz</span>
-              <div class="mic-meter" aria-hidden="true">
-                <div id="micMeterFill" class="mic-meter-fill"></div>
-              </div>
-            </div>
-          </div>
 
           <div class="capture-actions">
             <button id="btnParseText" type="button" class="btn btn-primary">
@@ -1796,16 +1708,6 @@
                 <path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2L12 3z"/>
               </svg>
               <span id="parseLabel">Ordenar pedido</span>
-            </button>
-
-            <button id="btnDictate" type="button" class="btn btn-secondary" aria-pressed="false">
-              <svg id="dictateIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-                <line x1="12" y1="19" x2="12" y2="23"/>
-                <line x1="8" y1="23" x2="16" y2="23"/>
-              </svg>
-              <span id="dictateLabel">Dictar pedido</span>
             </button>
 
             <button id="btnUploadAudio" type="button" class="btn btn-secondary">
@@ -2187,28 +2089,6 @@
       let editingOrderModel = null;
       let lastDeletedOrder = null;
       let lastDeletedCatalog = null;
-
-      // Dictado por voz (micrófono con Gemini IA en producción + respaldo Web Speech API es-CL)
-      let recognition = null;
-      let isRecording = false;
-      let recordingMode = 'media'; // 'media' | 'speech'
-      let preferMediaDictation = true;
-      let speechBaseText = '';
-      let speechFinalChunk = '';
-      let speechInterimChunk = '';
-      let userStoppedDictation = false;
-      let speechGotAnyResult = false;
-      let speechFallbackPending = false;
-      let mediaRecorder = null;
-      let mediaStream = null;
-      let mediaChunks = [];
-      let mediaTimerId = null;
-      let mediaStartedAt = 0;
-      let audioCtx = null;
-      let micMeterRaf = null;
-      let mediaPeakLevel = 0;
-      let mediaMeterActive = false;
-      let activeMicLabel = '';
 
       /* ================================================================
          DATE, CURRENCY & FINANCIAL CALCULATIONS (100% DETERMINISTIC)
@@ -3569,17 +3449,10 @@
         btnBannerGoCatalog: document.getElementById('btnBannerGoCatalog'),
 
         orderInput: document.getElementById('orderInput'),
-        interimBar: document.getElementById('interimBar'),
-        interimText: document.getElementById('interimText'),
-        micMeterWrap: document.getElementById('micMeterWrap'),
-        micMeterFill: document.getElementById('micMeterFill'),
         btnLoadExample: document.getElementById('btnLoadExample'),
         btnParseText: document.getElementById('btnParseText'),
         parseIcon: document.getElementById('parseIcon'),
         parseLabel: document.getElementById('parseLabel'),
-        btnDictate: document.getElementById('btnDictate'),
-        dictateIcon: document.getElementById('dictateIcon'),
-        dictateLabel: document.getElementById('dictateLabel'),
         btnUploadAudio: document.getElementById('btnUploadAudio'),
         uploadIcon: document.getElementById('uploadIcon'),
         uploadLabel: document.getElementById('uploadLabel'),
@@ -4483,7 +4356,7 @@
             },
             todos: {
               title: 'Tu panel de pedidos está vacío',
-              desc: 'Configura tu Catálogo y pega mensajes de WhatsApp, dicta por voz o sube un audio para empezar.',
+              desc: 'Configura tu Catálogo y pega mensajes de WhatsApp o sube un audio para empezar.',
             },
           };
           const msg = searchQuery.trim()
@@ -4766,520 +4639,6 @@
       }
 
       /* ================================================================
-         DICTADO POR VOZ HÍBRIDO (WEB SPEECH ES-CL + RESPALDO GEMINI IA)
-      ================================================================ */
-      function setDictationUI(recording, statusMessage = '') {
-        isRecording = recording;
-        els.btnDictate.disabled = false;
-        els.btnDictate.setAttribute('aria-pressed', String(recording));
-        els.btnDictate.classList.toggle('btn-recording', recording);
-        els.btnDictate.classList.toggle('btn-secondary', !recording);
-
-        if (recording) {
-          els.dictateIcon.outerHTML = '<span id="dictateIcon" class="recording-dot" aria-hidden="true"></span>';
-          els.dictateIcon = document.getElementById('dictateIcon');
-          els.dictateLabel.textContent = 'Detener dictado';
-          els.interimBar.hidden = false;
-          els.interimText.textContent =
-            statusMessage || 'Escuchando en español de Chile (es-CL)...';
-        } else {
-          els.dictateIcon.outerHTML = `
-            <svg id="dictateIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-              <line x1="12" y1="19" x2="12" y2="23"/>
-              <line x1="8" y1="23" x2="16" y2="23"/>
-            </svg>`;
-          els.dictateIcon = document.getElementById('dictateIcon');
-          els.dictateLabel.textContent = 'Dictar pedido';
-          els.interimBar.hidden = true;
-          if (els.micMeterWrap) els.micMeterWrap.hidden = true;
-          if (els.micMeterFill) els.micMeterFill.style.width = '4%';
-        }
-      }
-
-      function setDictationProcessingUI(processing) {
-        els.btnDictate.disabled = processing;
-        if (processing) {
-          els.btnDictate.classList.remove('btn-recording');
-          els.btnDictate.classList.add('btn-secondary');
-          els.dictateIcon.outerHTML = '<span id="dictateIcon" class="spinner" aria-hidden="true"></span>';
-          els.dictateIcon = document.getElementById('dictateIcon');
-          els.dictateLabel.textContent = 'Transcribiendo con IA...';
-          els.interimBar.hidden = false;
-          if (els.micMeterWrap) els.micMeterWrap.hidden = true;
-          els.interimText.textContent = 'Transcribiendo tu voz y ordenando el pedido con Gemini IA...';
-        } else {
-          setDictationUI(false);
-        }
-      }
-
-      function canUseMediaRecorderDictation() {
-        return Boolean(
-          window.location.protocol !== 'file:' &&
-            navigator.mediaDevices &&
-            typeof navigator.mediaDevices.getUserMedia === 'function' &&
-            typeof window.MediaRecorder === 'function'
-        );
-      }
-
-      function startMicLevelMeter(stream) {
-        mediaPeakLevel = 0;
-        mediaMeterActive = false;
-        try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx || !els.micMeterWrap || !els.micMeterFill) return;
-          audioCtx = new AudioCtx();
-          const source = audioCtx.createMediaStreamSource(stream);
-          const analyser = audioCtx.createAnalyser();
-          analyser.fftSize = 512;
-          source.connect(analyser);
-          const data = new Uint8Array(analyser.fftSize);
-          els.micMeterWrap.hidden = false;
-          mediaMeterActive = true;
-
-          const tick = () => {
-            if (!mediaMeterActive || !audioCtx) return;
-            analyser.getByteTimeDomainData(data);
-            let peak = 0;
-            for (let i = 0; i < data.length; i++) {
-              const v = Math.abs(data[i] - 128) / 128;
-              if (v > peak) peak = v;
-            }
-            if (peak > mediaPeakLevel) mediaPeakLevel = peak;
-            const pct = Math.min(100, Math.max(4, Math.round(peak * 260)));
-            els.micMeterFill.style.width = `${pct}%`;
-            micMeterRaf = requestAnimationFrame(tick);
-          };
-          tick();
-        } catch (_) {
-          mediaMeterActive = false;
-        }
-      }
-
-      function stopMicLevelMeter() {
-        mediaMeterActive = false;
-        if (micMeterRaf) {
-          cancelAnimationFrame(micMeterRaf);
-          micMeterRaf = null;
-        }
-        if (audioCtx) {
-          try { audioCtx.close(); } catch (_) {}
-          audioCtx = null;
-        }
-        if (els.micMeterWrap) els.micMeterWrap.hidden = true;
-        if (els.micMeterFill) els.micMeterFill.style.width = '4%';
-      }
-
-      function stopMediaStreamTracks() {
-        if (mediaTimerId) {
-          clearInterval(mediaTimerId);
-          mediaTimerId = null;
-        }
-        stopMicLevelMeter();
-        if (mediaStream) {
-          try {
-            mediaStream.getTracks().forEach((t) => t.stop());
-          } catch (_) {}
-          mediaStream = null;
-        }
-      }
-
-      function pickRecorderMimeType() {
-        if (typeof window.MediaRecorder !== 'function' || typeof MediaRecorder.isTypeSupported !== 'function') {
-          return '';
-        }
-        const candidates = [
-          'audio/webm;codecs=opus',
-          'audio/webm',
-          'audio/ogg;codecs=opus',
-          'audio/mp4',
-        ];
-        return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || '';
-      }
-
-      function formatElapsedSec(ms) {
-        const totalSec = Math.max(0, Math.floor(ms / 1000));
-        const mins = Math.floor(totalSec / 60);
-        const secs = String(totalSec % 60).padStart(2, '0');
-        return `${mins}:${secs}`;
-      }
-
-      async function processRecordedDictationBlob(blob, mimeType, measuredPeak, hadMeter, micName) {
-        if (!blob || blob.size < 400) {
-          setDictationUI(false);
-          showNotice(
-            'info',
-            'Grabación muy corta',
-            'Mantén el micrófono activo mientras hablas y luego aprieta <strong>Detener dictado</strong>.'
-          );
-          return;
-        }
-
-        if (hadMeter && measuredPeak < 0.008) {
-          setDictationUI(false);
-          const micDetail = micName ? ` (<strong>${escapeHtml(micName)}</strong>)` : '';
-          showNotice(
-            'warn',
-            'Tu micrófono no captó sonido',
-            `El micrófono activo${micDetail} grabó en silencio total. Revisa que no esté muteado o cambia el micrófono seleccionado en el ícono de ajustes a la izquierda de la dirección web arriba (o en Configuración de sonido de Windows).`
-          );
-          return;
-        }
-
-        if (blob.size > MAX_AUDIO_BYTES) {
-          setDictationUI(false);
-          showNotice('warn', 'El audio superó el límite de 4 MB', 'Dicta un mensaje un poco más corto.');
-          return;
-        }
-
-        setDictationProcessingUI(true);
-        try {
-          const audioBase64 = await fileToBase64(blob);
-          const cleanMime = (mimeType || blob.type || 'audio/webm').split(';')[0].trim() || 'audio/webm';
-          const ext = cleanMime.includes('mp4') ? 'm4a' : cleanMime.includes('ogg') ? 'ogg' : 'webm';
-
-          const response = await fetch('/api/parse-audio', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              audioBase64,
-              mimeType: cleanMime,
-              fileName: `dictado.${ext}`,
-              catalog: getCatalogForApi(),
-              todayDate: getChileTodayIsoDate(),
-            }),
-          });
-
-          const contentType = response.headers.get('content-type') || '';
-          if (!contentType.includes('application/json')) {
-            preferMediaDictation = false;
-            showNotice(
-              'info',
-              'Dictado con IA no disponible en modo local',
-              'Vuelve a apretar <strong>Dictar pedido</strong> para usar el reconocimiento de voz local del navegador.'
-            );
-            return;
-          }
-
-          const payload = await response.json();
-          if (!response.ok) {
-            if (payload.code === 'MISSING_API_KEY' || response.status === 404 || response.status === 405 || response.status === 503) {
-              preferMediaDictation = false;
-              showVercelSetupNotice(payload.error || 'Falta configurar GEMINI_API_KEY en Vercel.');
-            } else {
-              showNotice(
-                'error',
-                'No se pudo transcribir el dictado',
-                escapeHtml(payload.error || 'Intenta nuevamente o pega el texto del pedido.')
-              );
-            }
-            return;
-          }
-
-          const transcript = typeof payload.transcripcion === 'string' ? payload.transcripcion.trim() : '';
-          if (transcript) {
-            els.orderInput.value = (speechBaseText + transcript).trim();
-          }
-
-          const extracted = Array.isArray(payload.pedidos)
-            ? payload.pedidos.map((p) => hydrateDraftFromCatalog(p, catalog))
-            : [];
-
-          if (extracted.length === 0) {
-            showNotice(
-              'info',
-              transcript ? 'Dictado transcrito' : 'No se escuchó voz clara',
-              transcript
-                ? 'Agregamos tu dictado al cuadro de texto. Edítalo si quieres y aprieta <strong>Ordenar pedido</strong>.'
-                : 'Habla un poco más cerca del micrófono (fíjate que la barra verde de <strong>Voz</strong> se mueva al hablar) e intenta nuevamente.'
-            );
-            return;
-          }
-
-          drafts = extracted;
-          renderStaging(transcript, 'gemini');
-          els.stagingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          showToast(
-            extracted.length === 1
-              ? 'Dictado transcrito y ordenado con IA: 1 pedido listo.'
-              : `Dictado transcrito y ordenado con IA: ${extracted.length} pedidos listos.`
-          );
-        } catch (_) {
-          showNotice(
-            'error',
-            'Error de conexión al transcribir',
-            'No pudimos conectar con el servidor de IA. Intenta nuevamente.'
-          );
-        } finally {
-          setDictationProcessingUI(false);
-        }
-      }
-
-      async function startMediaDictation(autoSwitched = false) {
-        if (!canUseMediaRecorderDictation()) {
-          showNotice(
-            'warn',
-            'Tu navegador no permite grabar desde el micrófono',
-            'Usa Chrome, Edge o Safari en HTTPS, o sube un audio de WhatsApp con el botón de al lado.'
-          );
-          return;
-        }
-
-        hideNotice();
-        try {
-          mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        } catch (err) {
-          const name = (err && err.name) || '';
-          if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-            showNotice(
-              'warn',
-              'Permiso de micrófono bloqueado',
-              'Haz clic en el ícono a la izquierda de la dirección web arriba (candado o ajustes), activa <strong>Micrófono → Permitir</strong> y recarga la página.'
-            );
-          } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-            showNotice(
-              'warn',
-              'No se detectó ningún micrófono',
-              'Conecta un micrófono o revisa en tu computador/celular que haya un micrófono activo.'
-            );
-          } else if (name === 'NotReadableError' || name === 'TrackStartError') {
-            showNotice(
-              'warn',
-              'El micrófono está ocupado por otra aplicación',
-              'Cierra otras pestañas o programas que estén usando el micrófono e intenta de nuevo.'
-            );
-          } else {
-            showNotice(
-              'warn',
-              'No se pudo abrir el micrófono',
-              `Detalle: ${escapeHtml(err && err.message ? err.message : 'permiso o dispositivo no disponible')}.`
-            );
-          }
-          setDictationUI(false);
-          return;
-        }
-
-        try {
-          const audioTrack = mediaStream.getAudioTracks()[0];
-          activeMicLabel = audioTrack && audioTrack.label ? audioTrack.label.trim() : '';
-          const shortMic = activeMicLabel ? ` · ${activeMicLabel.slice(0, 28)}` : '';
-
-          const mimeType = pickRecorderMimeType();
-          mediaChunks = [];
-          mediaRecorder = mimeType
-            ? new MediaRecorder(mediaStream, { mimeType })
-            : new MediaRecorder(mediaStream);
-
-          mediaRecorder.ondataavailable = (ev) => {
-            if (ev.data && ev.data.size > 0) mediaChunks.push(ev.data);
-          };
-
-          mediaRecorder.onerror = () => {
-            stopMediaStreamTracks();
-            setDictationUI(false);
-            showNotice('warn', 'La grabación se detuvo', 'Intenta nuevamente o sube un audio de WhatsApp.');
-          };
-
-          mediaRecorder.onstop = () => {
-            const finalMime = (mediaRecorder && mediaRecorder.mimeType) || mimeType || 'audio/webm';
-            const chunksCopy = mediaChunks.slice();
-            const measuredPeak = mediaPeakLevel;
-            const hadMeter = mediaMeterActive;
-            const micName = activeMicLabel;
-            mediaChunks = [];
-            stopMediaStreamTracks();
-            const blob = new Blob(chunksCopy, { type: finalMime });
-            processRecordedDictationBlob(blob, finalMime, measuredPeak, hadMeter, micName);
-          };
-
-          recordingMode = 'media';
-          mediaStartedAt = Date.now();
-          mediaRecorder.start(250);
-          setDictationUI(
-            true,
-            `Grabando con Gemini IA (0:00${shortMic}) · Habla y luego aprieta "Detener dictado".`
-          );
-          startMicLevelMeter(mediaStream);
-          if (autoSwitched) {
-            showToast('Usando dictado directo con Gemini IA.');
-          }
-          mediaTimerId = setInterval(() => {
-            if (!isRecording || recordingMode !== 'media') return;
-            const elapsed = formatElapsedSec(Date.now() - mediaStartedAt);
-            els.interimText.textContent = `Grabando con Gemini IA (${elapsed}${shortMic}) · Aprieta "Detener dictado" al terminar.`;
-          }, 500);
-        } catch (_) {
-          stopMediaStreamTracks();
-          setDictationUI(false);
-          showNotice('warn', 'No se pudo iniciar la grabación', 'Intenta nuevamente o sube un audio de WhatsApp.');
-        }
-      }
-
-      function showGeminiMicFallbackNotice(title, reasonText) {
-        const switchBtn = canUseMediaRecorderDictation()
-          ? '<br><button type="button" class="btn btn-emerald btn-sm" data-action="use-gemini-mic" style="margin-top:8px;">Grabar dictado con Gemini IA</button>'
-          : '';
-        showNotice('info', title, `${escapeHtml(reasonText)}${switchBtn}`);
-      }
-
-      function startWebSpeechDictation(lang = 'es-CL') {
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRecognition) {
-          if (canUseMediaRecorderDictation()) {
-            preferMediaDictation = true;
-            startMediaDictation(true);
-          } else {
-            showNotice(
-              'warn',
-              'Tu navegador no admite dictado por micrófono',
-              'Usa Google Chrome, Microsoft Edge o Safari para dictar. También puedes subir un audio de WhatsApp.'
-            );
-          }
-          return;
-        }
-
-        speechFallbackPending = false;
-        try {
-          recognition = new SpeechRecognition();
-          recognition.lang = lang;
-          recognition.continuous = true;
-          recognition.interimResults = true;
-
-          recognition.onstart = () => {
-            recordingMode = 'speech';
-            setDictationUI(true, `Escuchando en vivo (${lang})... Habla y luego aprieta "Detener dictado".`);
-          };
-
-          recognition.onresult = (event) => {
-            let finalAll = '';
-            let interimAll = '';
-            for (let i = 0; i < event.results.length; i++) {
-              const res = event.results[i];
-              const transcript = res[0] ? res[0].transcript : '';
-              if (!transcript) continue;
-              if (res.isFinal) finalAll += transcript.trim() + ' ';
-              else interimAll += transcript;
-            }
-            speechFinalChunk = finalAll;
-            speechInterimChunk = interimAll;
-            if ((finalAll + interimAll).trim()) speechGotAnyResult = true;
-
-            els.orderInput.value = (speechBaseText + speechFinalChunk + speechInterimChunk).trimStart();
-            els.interimText.textContent = speechInterimChunk.trim()
-              ? `Escuchando: "${speechInterimChunk.trim()}"`
-              : `Escuchando en vivo (${lang})...`;
-          };
-
-          recognition.onerror = (event) => {
-            const err = event && event.error ? event.error : 'unknown';
-
-            if (err === 'language-not-supported' && lang === 'es-CL') {
-              speechFallbackPending = true;
-              setTimeout(() => startWebSpeechDictation('es-ES'), 80);
-              return;
-            }
-
-            if (
-              (err === 'network' || err === 'service-not-allowed' || err === 'language-not-supported') &&
-              canUseMediaRecorderDictation()
-            ) {
-              speechFallbackPending = true;
-              preferMediaDictation = true;
-              try { recognition.abort(); } catch (_) {}
-              setTimeout(() => startMediaDictation(true), 120);
-              return;
-            }
-
-            if (err === 'not-allowed') {
-              showNotice(
-                'warn',
-                'Permiso de micrófono bloqueado',
-                'Haz clic en el ícono a la izquierda de la dirección web arriba, habilita <strong>Micrófono → Permitir</strong> y vuelve a intentar.'
-              );
-            } else if (err === 'audio-capture') {
-              showNotice(
-                'warn',
-                'No se detectó micrófono',
-                'Revisa que tu micrófono esté conectado y seleccionado en el sistema.'
-              );
-            } else if (err === 'no-speech') {
-              showGeminiMicFallbackNotice(
-                'El dictado del navegador no escuchó voz',
-                'Habla más cerca del micrófono o cambia al dictado directo con Gemini IA (funciona en todos los navegadores).'
-              );
-            } else if (err !== 'aborted') {
-              showGeminiMicFallbackNotice(
-                'El dictado del navegador se detuvo',
-                `Error del navegador (${err}). Puedes usar el dictado directo con Gemini IA.`
-              );
-            }
-            setDictationUI(false);
-          };
-
-          recognition.onend = () => {
-            if (speechFallbackPending) return;
-            const combined = (speechFinalChunk + speechInterimChunk).trim();
-            if (combined) {
-              els.orderInput.value = (speechBaseText + combined).trimEnd();
-            } else if (userStoppedDictation && !speechGotAnyResult && canUseMediaRecorderDictation()) {
-              showGeminiMicFallbackNotice(
-                'El dictado del navegador no captó texto',
-                'En algunos navegadores el reconocimiento local falla. Prueba el dictado directo con Gemini IA:'
-              );
-            }
-            setDictationUI(false);
-          };
-
-          recognition.start();
-        } catch (_) {
-          if (canUseMediaRecorderDictation()) {
-            preferMediaDictation = true;
-            startMediaDictation(true);
-          } else {
-            setDictationUI(false);
-            showNotice('warn', 'No se pudo iniciar el micrófono', 'Verifica los permisos de audio del navegador.');
-          }
-        }
-      }
-
-      function toggleDictation() {
-        if (isRecording) {
-          userStoppedDictation = true;
-          if (recordingMode === 'media' && mediaRecorder && mediaRecorder.state !== 'inactive') {
-            try { mediaRecorder.stop(); } catch (_) {
-              stopMediaStreamTracks();
-              setDictationUI(false);
-            }
-            return;
-          }
-          if (recognition) {
-            const combined = (speechFinalChunk + speechInterimChunk).trim();
-            if (combined) {
-              els.orderInput.value = (speechBaseText + combined).trimEnd();
-            }
-            try { recognition.stop(); } catch (_) {}
-          }
-          setDictationUI(false);
-          return;
-        }
-
-        hideNotice();
-        const existing = els.orderInput.value;
-        speechBaseText = existing ? (/\s$/.test(existing) ? existing : existing + '\n') : '';
-        speechFinalChunk = '';
-        speechInterimChunk = '';
-        speechGotAnyResult = false;
-        userStoppedDictation = false;
-
-        if (preferMediaDictation && canUseMediaRecorderDictation()) {
-          startMediaDictation(false);
-          return;
-        }
-        startWebSpeechDictation('es-CL');
-      }
-
-      /* ================================================================
          WHATSAPP AUDIO UPLOAD -> POST /api/parse-audio
       ================================================================ */
       function setUploadLoading(loading, fileName = '') {
@@ -5306,7 +4665,7 @@
           'Activa las notas de voz de WhatsApp desplegando anotAI en Vercel',
           `${escapeHtml(reasonText)}<br>
           <strong>Cómo activarlo:</strong> despliega este proyecto en Vercel y agrega <code>GEMINI_API_KEY</code> en <em>Settings → Environment Variables</em>.<br>
-          Mientras tanto puedes seguir usando texto pegado y dictado por micrófono sin bloqueos.`
+          Mientras tanto puedes seguir pegando pedidos por texto sin bloqueos.`
         );
       }
 
@@ -5391,7 +4750,7 @@
               showNotice(
                 'error',
                 'No se pudo procesar el audio',
-                escapeHtml(payload.error || 'Intenta nuevamente con otro archivo o usa texto/dictado.')
+                escapeHtml(payload.error || 'Intenta nuevamente con otro archivo o pega el texto del pedido.')
               );
             }
             return;
@@ -5526,7 +4885,7 @@
         if (!text) {
           showNotice(
             'info',
-            'Pega o dicta un pedido primero',
+            'Pega un pedido primero',
             'Escribe o pega uno o más mensajes de WhatsApp en el cuadro de arriba, o toca <strong>Probar con ejemplo</strong>.'
           );
           els.orderInput.focus();
@@ -5647,7 +5006,6 @@
           els.orderInput.focus();
         });
 
-        els.btnDictate.addEventListener('click', toggleDictation);
         els.btnUploadAudio.addEventListener('click', () => els.audioFileInput.click());
         els.audioFileInput.addEventListener('change', (e) => {
           const file = e.target.files && e.target.files[0];
@@ -5655,14 +5013,6 @@
         });
 
         els.btnCloseNotice.addEventListener('click', hideNotice);
-        els.captureNotice.addEventListener('click', (e) => {
-          const btn = e.target && e.target.closest ? e.target.closest('[data-action="use-gemini-mic"]') : null;
-          if (!btn) return;
-          preferMediaDictation = true;
-          const existing = els.orderInput.value;
-          speechBaseText = existing ? (/\s$/.test(existing) ? existing : existing + '\n') : '';
-          startMediaDictation(false);
-        });
         els.btnSaveAllDrafts.addEventListener('click', saveAllDrafts);
         els.btnDiscardAllDrafts.addEventListener('click', () => {
           drafts = [];
