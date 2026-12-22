@@ -31,7 +31,7 @@ El precio y el costo **nunca se extraen ni inventan** a partir de los mensajes o
 3. Agrega:
    - **Name:** `GEMINI_API_KEY`
    - **Value:** tu API key de Google AI Studio (`https://aistudio.google.com/apikey`)
-4. (Opcional) Puedes definir `GEMINI_MODEL` (por defecto `gemini-2.5-flash`).
+4. (Opcional) Puedes definir `GEMINI_MODEL` (por defecto `gemini-3.5-flash-lite`).
 5. Haz **Redeploy**.
 
 > Si abres `index.html` localmente o aún no configuras `GEMINI_API_KEY`, el sistema hace fallback automático al extractor local `parseTextToOrders` (que también cruza los ítems con tu Catálogo por nombre/alias) mostrando un aviso discreto.

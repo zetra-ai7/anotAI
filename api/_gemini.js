@@ -283,7 +283,7 @@ async function callGeminiExtraction({
   const cleanCatalog = sanitizeCatalogInput(catalog);
   const validCatalogIds = new Set(cleanCatalog.map((p) => p.id));
 
-  const model = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent`;
@@ -291,11 +291,11 @@ async function callGeminiExtraction({
   const generationConfig = {
     responseMimeType: 'application/json',
     responseSchema: RESPONSE_SCHEMA,
-    temperature: 0.1,
   };
 
-  // En gemini-2.5-flash desactivar thinking tokens reduce latencia de ~12s a ~1s y evita timeouts en Vercel
+  // En Gemini 3.5 Flash-Lite el thinking ya viene en MINIMAL por defecto y temperature está deprecado.
   if (/^gemini-2\.5/i.test(model)) {
+    generationConfig.temperature = 0.1;
     generationConfig.thinkingConfig = { thinkingBudget: 0 };
   }
 

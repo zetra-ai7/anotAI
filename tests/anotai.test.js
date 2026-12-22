@@ -247,11 +247,13 @@ test('api/parse-text.js — hace match contra catálogo, sanitiza IDs inventados
     assert.equal(p.items[1].productId, 'cat_brownies_6');
     assert.equal(p.items[2].productId, null); // ID alucinado saneado a null
 
-    // Verifica configuración de llamada a Gemini (baja latencia en Vercel y esquema válido)
+    // Verifica configuración de llamada a Gemini (gemini-3.5-flash-lite y esquema válido)
     const call = mock.calls[0];
+    assert.match(call.url, /models\/gemini-3\.5-flash-lite:generateContent$/);
     assert.equal(call.init.headers['x-goog-api-key'], 'test-key-only');
     assert.equal(call.body.generationConfig.responseMimeType, 'application/json');
-    assert.deepEqual(call.body.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+    assert.equal('temperature' in call.body.generationConfig, false);
+    assert.equal('thinkingConfig' in call.body.generationConfig, false);
     const tipoSchema =
       call.body.generationConfig.responseSchema.properties.pedidos.items.properties.tipoEntrega;
     assert.deepEqual(tipoSchema.enum, ['Retiro', 'Despacho']);
