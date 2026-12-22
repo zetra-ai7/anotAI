@@ -2406,7 +2406,7 @@
 
       const CHILE_COMMUNES = [
         'providencia', 'ñuñoa', 'nunoa', 'las condes', 'vitacura', 'lo barnechea',
-        'santiago centro', 'santiago', 'la florida', 'maipú', 'maipu', 'puente alto',
+        'santiago centro', 'stgo centro', 'santiago', 'la florida', 'maipú', 'maipu', 'puente alto',
         'macul', 'peñalolén', 'penalolen', 'san miguel', 'la reina', 'independencia',
         'recoleta', 'estación central', 'estacion central', 'quilicura', 'huechuraba',
         'san bernardo', 'viña del mar', 'vina del mar', 'valparaíso', 'valparaiso',
@@ -2438,8 +2438,46 @@
         return word;
       }
 
+      function levenshtein(a, b) {
+        const m = a.length;
+        const n = b.length;
+        if (Math.abs(m - n) > 2) return 3;
+        const dp = Array.from({ length: n + 1 }, (_, j) => j);
+        for (let i = 1; i <= m; i++) {
+          let prev = dp[0];
+          dp[0] = i;
+          for (let j = 1; j <= n; j++) {
+            const tmp = dp[j];
+            dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+            prev = tmp;
+          }
+        }
+        return dp[n];
+      }
+
+      function phoneticFold(word) {
+        return String(word || '')
+          .replace(/ie$/g, 'i')
+          .replace(/ow/g, 'au')
+          .replace(/qu/g, 'k')
+          .replace(/c(?=[aou])/g, 'k')
+          .replace(/v/g, 'b')
+          .replace(/z/g, 's')
+          .replace(/ll/g, 'y')
+          .replace(/h/g, '');
+      }
+
+      function tokensFuzzyEqual(a, b) {
+        if (a === b) return true;
+        const fa = phoneticFold(a);
+        const fb = phoneticFold(b);
+        if (fa === fb) return true;
+        if (fa.length >= 5 && fb.length >= 5 && levenshtein(fa, fb) <= 2) return true;
+        return false;
+      }
+
       function toTokenSet(str) {
-        const stop = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'con', 'para', 'un', 'una', 'y', 'en']);
+        const stop = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'con', 'para', 'un', 'una', 'y', 'en', 'd', 'pa']);
         return normalizeForMatch(str)
           .split(' ')
           .filter((w) => w.length >= 2 && !stop.has(w))
@@ -2448,7 +2486,7 @@
 
       /**
        * Cruza un nombre de producto detectado contra el Catálogo del vendedor
-       * usando nombre y alias (separados por coma), tolerando tildes y plurales.
+       * usando nombre y alias (separados por coma), tolerando tildes, plurales y errores de tipeo.
        */
       function matchCatalogProduct(detectedText, catList = catalog) {
         if (!detectedText || !Array.isArray(catList) || catList.length === 0) return null;
@@ -2487,8 +2525,9 @@
             } else if (normCand.includes(normQuery) && normQuery.length >= 4) {
               score = 78 + Math.min(14, normQuery.length);
             } else if (candTokens.length > 0 && queryTokens.length > 0) {
-              const qSet = new Set(queryTokens);
-              const matched = candTokens.filter((t) => qSet.has(t)).length;
+              const matched = candTokens.filter((ct) =>
+                queryTokens.some((qt) => tokensFuzzyEqual(ct, qt))
+              ).length;
               const candCoverage = matched / candTokens.length;
               const queryCoverage = matched / queryTokens.length;
               if (candCoverage === 1 && matched >= 1) {
@@ -2551,7 +2590,7 @@
               const nextP = paragraphs[i];
               const looksContinuation =
                 /^(?:direcci[oó]n|despacho|retiro|total|pago|pagado|por pagar|transferencia|efectivo|hora|entrega|observaci[oó]n|nota)\b/i.test(nextP) &&
-                !/^(?:hola|buen(?:os|as)|soy|cliente\s*:|\d+[.)]\s)/i.test(nextP);
+                !/^(?:hola|holi|wena|oye|buen(?:os|as)|soy|cliente\s*:|\d+[.)]\s)/i.test(nextP);
               if (looksContinuation) buffer += '\n' + nextP;
               else {
                 refined.push(buffer);
@@ -2575,6 +2614,8 @@
 
       function maskPhonesAndEmails(work) {
         return work
+          .replace(/\b(?:mi\s+)?(?:celu(?:lar)?|fono|tel[eé]fono|wsp|whatsapp)\s*(?:es)?\s*[:.]?\s*\(?\s*\+?56\s*9\s*\d{4}[\s-]?\d{4}\s*\)?/gi, ' | ')
+          .replace(/\b(?:mi\s+)?(?:celu(?:lar)?|fono|tel[eé]fono|wsp|whatsapp)\s*(?:es)?\s*[:.]?\s*9\d{8}\b/gi, ' | ')
           .replace(/\(\s*\+?56\s*9\s*\d{4}[\s-]?\d{4}\s*\)/g, ' | ')
           .replace(/\+?56\s*9\s*\d{4}[\s-]?\d{4}\b/g, ' | ')
           .replace(/\b9\d{8}\b/g, ' | ')
@@ -2589,14 +2630,14 @@
           cliente = waClient;
         }
 
-        const labelRe = /(?:^|\n)\s*(?:cliente|nombre|pedido de)\s*:\s*([A-ZÁÉÍÓÚÑa-záéíóúñ][A-ZÁÉÍÓÚÑa-záéíóúñ\s.'-]{1,36}?)(?=\s*(?:[,.\n!?;|]|quiero|necesito|para\b|me\b|despacho|retiro|$))/i;
+        const labelRe = /(?:^|\n)\s*(?:cliente|nombre|pedido de)\s*:\s*([A-ZÁÉÍÓÚÑa-záéíóúñ][A-ZÁÉÍÓÚÑa-záéíóúñ\s.'-]{1,36}?)(?=\s*(?:[,.\n!?;|]|quiero|kiero|necesito|para\b|pa\b|me\b|despacho|retiro|$))/i;
         const labelMatch = remaining.match(labelRe);
         if (labelMatch) {
           if (!cliente) cliente = formatPersonName(labelMatch[1]);
           remaining = remaining.replace(labelMatch[0], ' | ');
         }
 
-        const introRe = /(?:^|[\n,!.¡|]\s*)(?:hola[\s,!]*|holi[\s,!]*|buen(?:os|as)\s+(?:d[ií]as|tardes|noches)[\s,!]*|buen\s+d[ií]a[\s,!]*|buenas[\s,!]*)*(?:soy|me\s+llamo|habla|a\s+nombre\s+de)\s+([A-ZÁÉÍÓÚÑa-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑa-záéíóúñ]+){0,2}?)(?=\s*(?:[,.\n!?;:|(]|\d|\b(?:y|quiero|necesito|te|queria|quer[ií]a|para|porfa|favor|me|encargo|pedir|voy|paso|despacho|retiro|vivo)\b|$))/i;
+        const introRe = /(?:^|[\n,!.¡|]\s*)(?:wena[\s,!]*|oye[\s,!]*|hola[\s,!]*|holi[\s,!]*|buen(?:os|as)\s+(?:d[ií]as|tardes|noches)[\s,!]*|buen\s+d[ií]a[\s,!]*|buenas[\s,!]*)*(?:soy(?:\s+(?:la|el))?|me\s+llamo|habla|a\s+nombre\s+de)\s+([A-ZÁÉÍÓÚÑa-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑa-záéíóúñ]+){0,2}?)(?=\s*(?:[,.\n!?;:|(]|\d|\b(?:y|mi|quiero|kiero|necesito|te|queria|quer[ií]a|keria|ker[ií]a|para|pa|porfa|xfa|favor|me|encargo|pedir|an[oó]tame|voy|paso|despacho|retiro|vivo)\b|$))/i;
         const introMatch = remaining.match(introRe);
         if (introMatch) {
           const candidate = introMatch[1].trim();
@@ -2606,11 +2647,11 @@
           }
         }
 
-        const colonRe = /^\s*(?:pedido\s*#?\d+\s*[-:.]?\s*)?([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+){0,2})\s*:\s*/;
+        const colonRe = /^\s*(?:pedido\s*#?\d+\s*[-:.]?\s*)?(?:(?:wena|oye|hola|holi|buen(?:os|as)\s+(?:d[ií]as|tardes|noches)|buen\s+d[ií]a|buenas)[\s,!¡.]*)*([A-ZÁÉÍÓÚÑa-záéíóúñ]{2,}(?:\s+[A-ZÁÉÍÓÚÑa-záéíóúñ]{2,}){0,2})\s*:\s*/i;
         const colonMatch = remaining.match(colonRe);
         if (colonMatch) {
           const candidate = colonMatch[1].trim();
-          if (!/^(?:hola|pedido|total|direcci[oó]n|despacho|retiro|fecha|hora|pago|producto|productos)$/i.test(candidate)) {
+          if (!/^(?:hola|holi|wena|oye|pedido|total|direcci[oó]n|despacho|retiro|fecha|hora|pago|producto|productos|cliente|nombre|nota|observaci[oó]n|obs|tel[eé]fono|celu|fono)$/i.test(candidate)) {
             if (!cliente) cliente = formatPersonName(candidate);
             remaining = remaining.replace(colonMatch[0], ' | ');
           }
@@ -2625,9 +2666,9 @@
         let horaEntrega = '';
 
         const timePatterns = [
-          { re: /\b(?:para\s+)?(?:a\s+)?mediod[ií]a\b/i, parse: () => '12:00' },
+          { re: /\b(?:(?:para|pa)\s+)?(?:a\s+)?mediod[ií]a\b/i, parse: () => '12:00' },
           {
-            re: /\b(?:a\s+las\s+|tipo\s+|hora\s*:\s*|como\s+a\s+las\s+)?(\d{1,2})[:.](\d{2})\s*(?:hrs?|hs|horas?)?\s*(am|pm|a\.m\.|p\.m\.|de\s+la\s+(?:ma[ñn]ana|tarde|noche))?\b/i,
+            re: /\b(?:a\s+las\s+|tipo\s+|hora\s*:\s*|como\s+a\s+las\s+)?(\d{1,2})[:.](\d{2})\s*(?:hrs?|hs|horas?)?\s*(am|pm|a\.m\.|p\.m\.|(?:de|d)\s+la\s+(?:ma[ñn]ana|tarde|noche))?\b/i,
             parse: (m) => {
               const raw = normalizeAccents(m[0].toLowerCase());
               const hasCue = m[0].includes(':') || /(?:a\s+las|tipo|hora|hrs?|hs|horas|am|pm|tarde|noche|manana)/.test(raw);
@@ -2642,7 +2683,7 @@
             },
           },
           {
-            re: /\b(?:a\s+las\s+|tipo\s+|como\s+a\s+las\s+|hora\s*:\s*)(\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)(?:\s+y\s+(media|cuarto))?\s*(hrs?|hs|horas?|am|pm|a\.m\.|p\.m\.|de\s+la\s+(?:ma[ñn]ana|tarde|noche))?\b/i,
+            re: /\b(?:a\s+las\s+|tipo\s+|como\s+a\s+las\s+|hora\s*:\s*)(\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)(?:\s+y\s+(media|cuarto))?\s*(hrs?|hs|horas?|am|pm|a\.m\.|p\.m\.|(?:de|d)\s+la\s+(?:ma[ñn]ana|tarde|noche))?\b/i,
             parse: (m) => {
               const rawH = normalizeAccents(m[1].toLowerCase());
               let h = /^\d+$/.test(rawH) ? parseInt(rawH, 10) : (SPANISH_NUMBERS[rawH] || 0);
@@ -2682,12 +2723,12 @@
         }
 
         const dateRules = [
-          { re: /\b(?:para\s+)?pasado\s+ma[ñn]ana\b/i, parse: () => getLocalIsoDate(2) },
-          { re: /\b(?:para\s+)?ma[ñn]ana\b/i, parse: () => getLocalIsoDate(1) },
-          { re: /\b(?:para\s+)?(?:hoy|al\s+tiro|ahora\s+mismo|para\s+ahora)\b/i, parse: () => getLocalIsoDate(0) },
-          { re: /\b(?:para\s+el\s+|fecha\s*:\s*)?(20\d{2}-\d{2}-\d{2})\b/i, parse: (m) => m[1] },
+          { re: /\b(?:(?:para|pa)\s+)?pasado\s+ma[ñn]ana\b/i, parse: () => getLocalIsoDate(2) },
+          { re: /\b(?:(?:para|pa)\s+)?ma[ñn]ana\b/i, parse: () => getLocalIsoDate(1) },
+          { re: /\b(?:(?:para|pa)\s+)?(?:hoy|al\s+tiro|ahora\s+mismo|para\s+ahora)\b/i, parse: () => getLocalIsoDate(0) },
+          { re: /\b(?:(?:para|pa)\s+el\s+|pal\s+|fecha\s*:\s*)?(20\d{2}-\d{2}-\d{2})\b/i, parse: (m) => m[1] },
           {
-            re: /\b(?:para\s+el\s+|el\s+)?(\d{1,2})\s+(?:de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|ene|feb|mar|abr|may|jun|jul|ago|sept|sep|oct|nov|dic)\b/i,
+            re: /\b(?:(?:para|pa)\s+el\s+|pal\s+|el\s+)?(\d{1,2})\s+(?:(?:de|d)\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|ene|feb|mar|abr|may|jun|jul|ago|sept|sep|oct|nov|dic)\b/i,
             parse: (m) => {
               const day = parseInt(m[1], 10);
               const monthIdx = MONTHS[m[2].toLowerCase()];
@@ -2700,7 +2741,7 @@
             },
           },
           {
-            re: /\b(?:para\s+el\s+|el\s+|fecha\s*:\s*)?(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?\b/i,
+            re: /\b(?:(?:para|pa)\s+el\s+|pal\s+|el\s+|fecha\s*:\s*)?(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?\b/i,
             parse: (m) => {
               const day = parseInt(m[1], 10);
               const month = parseInt(m[2], 10);
@@ -2715,7 +2756,7 @@
             },
           },
           {
-            re: /\b(?:para\s+)?(?:el\s+|este\s+|pr[oó]ximo\s+)?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\b/i,
+            re: /\b(?:(?:para|pa)\s+(?:el\s+)?|pal\s+|el\s+|este\s+|pr[oó]ximo\s+)?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\b/i,
             parse: (m) => {
               const key = normalizeAccents(m[1].toLowerCase());
               const targetDay = WEEKDAYS[key];
@@ -2745,7 +2786,7 @@
       function trimAddressFragment(rawFragment) {
         let s = String(rawFragment || '');
 
-        const stopCueRe = /\b(?:total|son|ser[ií]an|sale|salen|me\s+sali[oó]|queda\s+en|valor|monto|precio|cobrar|ya\s+pagu[eé]|ya\s+transfer[ií]|ya\s+transferido|pagado|por\s+pagar|pago\b|transf(?:erencia|iero|er[ií]|erido|\.)?|efectivo|d[eé]bito|cr[eé]dito|webpay|comprobante|cuando\s+llegue|al\s+recibir|al\s+retirar|contra\s+entrega|gracias|saludos)\b/i;
+        const stopCueRe = /\b(?:creo\s+q(?:ue)?|total|son|ser[ií]an|sale|salen|me\s+sali[oó]|queda\s+en|valor|monto|precio|cobrar|ya\s+te\s+transfer[ií]|ya\s+pagu[eé]|ya\s+transfer[ií]|ya\s+transferido|pagado|por\s+pagar|pago\b|te\s+transfiero|transf(?:erencia|iero|er[ií]|erido|\.)?|efectivo|d[eé]bito|cr[eé]dito|webpay|comprobante|cuando\s+llegue|al\s+recibir|al\s+retirar|contra\s+entrega|gracias|saludos)\b/i;
         const cueMatch = s.match(stopCueRe);
         if (cueMatch && cueMatch.index !== undefined) s = s.slice(0, cueMatch.index);
 
@@ -2861,7 +2902,7 @@
        */
       function stripMentionedMoneyPhrases(work) {
         return work
-          .replace(/\b(?:total|son|ser[ií]an|sale|salen|me\s+sali[oó]|queda\s+en|valor|monto|precio)\s*[:.]?\s*(?:\$?\s*\d[\d.,]*\s*(?:lucas?|k|mil|pesos|clp)?|(?:media|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce|quince|veinte|treinta|cuarenta|cincuenta)\s+(?:lucas?|mil|y\s+media)(?:\s+(?:y\s+media|quinientos|500|pesos|clp))*)/gi, ' | ')
+          .replace(/\b(?:creo\s+q(?:ue)?\s+eran\s+(?:como\s+)?|total|son|ser[ií]an|sale|salen|me\s+sali[oó]|queda\s+en|valor|monto|precio)\s*[:.]?\s*(?:\$?\s*\d[\d.,]*\s*(?:lucas?|k|mil|pesos|clp)?|(?:media|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce|quince|veinte|treinta|cuarenta|cincuenta)\s+(?:lucas?|mil|y\s+media)(?:\s+(?:y\s+media|quinientos|500|pesos|clp))*)(?:\s+verdad\??)?/gi, ' | ')
           .replace(/\$\s*\d[\d.,]*/g, ' | ')
           .replace(/\b\d+(?:[.,]\d+)?\s*(?:lucas?|k|mil)(?:\s+(?:y\s+media|quinientos|500|pesos|clp))*\b/gi, ' | ')
           .replace(/\b(?:media|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce|quince|veinte|treinta|cuarenta|cincuenta)\s+(?:lucas?|mil)(?:\s+(?:y\s+media|quinientos|500|pesos|clp))*\b/gi, ' | ')
@@ -2885,15 +2926,15 @@
           metodoPago = 'Crédito';
         }
 
-        const isExplicitUnpaid = /\b(?:por\s+pagar|pago\s+(?:al|contra|alla|cuando|despues|en\s+efectivo\s+al)|cuando\s+llegue|al\s+recibir|al\s+retirar|transfiero\s+(?:despues|luego|mas\s+rato|al\s+recibir)|falta\s+pagar|pendiente\s+de\s+pago|sin\s+pagar|no\s+pagado|contra\s+entrega)\b/.test(lower);
-        const isExplicitPaid = /\b(?:pagado|ya\s+pague|ya\s+transferi|ya\s+transferido|transferido|listo\s+el\s+pago|comprobante\s+enviado|mande\s+(?:el\s+)?comprobante|te\s+mande\s+el\s+comprobante|ya\s+esta\s+pagado|cancelado\s+el\s+total)\b/.test(lower);
+        const isExplicitUnpaid = /\b(?:por\s+pagar|pago\s+(?:al|contra|alla|cuando|despues|en\s+efectivo\s+(?:al|alla))|cuando\s+llegue|al\s+recibir|al\s+retirar|transfiero\s+(?:despues|luego|mas\s+rato|al\s+recibir|cuando)|falta\s+pagar|pendiente\s+de\s+pago|sin\s+pagar|no\s+pagado|contra\s+entrega)\b/.test(lower);
+        const isExplicitPaid = /\b(?:pagado|ya\s+(?:te\s+)?pague|ya\s+(?:te\s+)?transferi|ya\s+transferido|transferido|listo\s+el\s+pago|comprobante\s+enviado|mande\s+(?:el\s+)?comprobante|te\s+mande\s+el\s+comprobante|ya\s+esta\s+pagado|cancelado\s+el\s+total)\b/.test(lower);
 
         let pagado = null;
         if (isExplicitUnpaid) pagado = false;
         else if (isExplicitPaid) pagado = true;
 
         remaining = remaining
-          .replace(/(?:^|[\s,.;!?|])(?:ya\s+pagu[eé]|ya\s+transfer[ií]|ya\s+transferido|ya\s+est[aá]\s+pagado|pagado|por\s+pagar|pago\s+(?:en|con|al|contra)|pago|te\s+transfiero|transfiero|transferido|transferencia|transf\.?|efectivo|d[eé]bito|cr[eé]dito|webpay|redcompra|cuenta\s*rut|mach|comprobante|cuando\s+llegue|al\s+recibir|al\s+retirar|contra\s+entrega)(?=$|[\s,.;!?|])/gi, ' | ')
+          .replace(/(?:^|[\s,.;!?|])(?:ya\s+(?:te\s+)?pagu[eé]|ya\s+(?:te\s+)?transfer[ií](?:\s+reci[eé]n)?|ya\s+transferido|ya\s+est[aá]\s+pagado|pagado|por\s+pagar|pago\s+(?:en|con|al|contra)|pago|te\s+transfiero|transfiero|transferido|transferencia|transf\.?|efectivo|d[eé]bito|cr[eé]dito|webpay|redcompra|cuenta\s*rut|mach|comprobante|cuando\s+llegue|al\s+recibir|al\s+retirar|all[aá]|contra\s+entrega|reci[eé]n)(?=$|[\s,.;!?|])/gi, ' | ')
           .replace(/(?:^|[\s,])(?:por|con|en)\s*(?=\|)/gi, ' | ');
 
         return { metodoPago, pagado, remaining };
@@ -2902,8 +2943,8 @@
       function extractCatalogItemsFromResidual(work, originalBody, catList = catalog) {
         let clean = work
           .replace(/^\s*(?:pedido\s*#?\d+\s*[-:.]?\s*)/i, '')
-          .replace(/(?:^|[\n¡!.,|]\s*)(?:hola[\s,!]*|holi[\s,!]*|buen(?:os|as)\s+(?:d[ií]as|tardes|noches)[\s,!]*|buen\s+d[ií]a[\s,!]*|buenas[\s,!]*)+/gi, ' | ')
-          .replace(/\b(?:te\s+encargo|te\s+quiero\s+pedir|quiero\s+pedir|quisiera\s+pedir|quiero|quisiera|necesito|me\s+gustar[ií]a\s+pedir|pedir|an[oó]tame|m[aá]ndame|env[ií]ame|ser[ií]an|por\s+favor|porfa|plis|gracias|muchas\s+gracias|saludos|bendiciones|porfi|porfis|despacho|delivery|env[ií]o)\b[:,]*/gi, ' | ');
+          .replace(/(?:^|[\n¡!.,|]\s*)(?:wena[\s,!]*|oye[\s,!]*|hola[\s,!]*|holi[\s,!]*|buen(?:os|as)\s+(?:d[ií]as|tardes|noches)[\s,!]*|buen\s+d[ií]a[\s,!]*|buenas[\s,!]*)+/gi, ' | ')
+          .replace(/\b(?:te\s+encargo|te\s+(?:quiero|kiero|quer[ií]a|ker[ií]a)\s+pedir|quiero\s+pedir|kiero\s+pedir|quisiera\s+pedir|quiero|kiero|quisiera|necesito|me\s+gustar[ií]a\s+pedir|pedir|an[oó]tame|m[aá]ndame|env[ií]ame|ser[ií]an|por\s+favor|porfa|xfa|plis|gracias|muchas\s+gracias|saludos|bendiciones|porfi|porfis|despacho|delivery|env[ií]o|verdad\??)\b[:,]*/gi, ' | ');
 
         const rawItems = clean
           .replace(/[•▪◦]/g, '|')
@@ -2914,7 +2955,7 @@
         const items = [];
         for (const rawItem of rawItems) {
           const normItem = normalizeAccents(rawItem.toLowerCase());
-          if (/^(?:y|ya|de|en|el|la|los|las|para|con|al|a|por|si|ok|vale|listo|gracias|hola|buenas|son|es|me|te|se)$/.test(normItem)) continue;
+          if (/^(?:y|ya|de|d|en|el|la|los|las|para|pa|pal|con|al|a|por|si|ok|vale|listo|gracias|hola|holi|wena|oye|buenas|son|es|me|te|se|xfa|verdad|recien|alla)$/.test(normItem)) continue;
           if (CHILE_COMMUNES.includes(normItem)) continue;
 
           let cantidad = 1;
@@ -4543,7 +4584,7 @@
           };
         }
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 18000);
+        const timeoutId = setTimeout(() => controller.abort(), 28000);
         try {
           const response = await fetch('/api/parse-text', {
             method: 'POST',
@@ -4559,29 +4600,42 @@
 
           const contentType = response.headers.get('content-type') || '';
           if (!contentType.includes('application/json')) {
-            return { available: false, reason: 'Endpoint /api/parse-text no activo en este entorno.' };
+            return {
+              available: false,
+              reason: `El servidor respondió HTTP ${response.status} (sin JSON en /api/parse-text).`,
+            };
           }
 
           const payload = await response.json();
           if (!response.ok) {
-            if (
-              response.status === 404 ||
-              response.status === 405 ||
-              response.status === 503 ||
-              payload.code === 'MISSING_API_KEY'
-            ) {
-              return { available: false, reason: payload.error || 'Falta GEMINI_API_KEY en Vercel.' };
+            if (payload.code === 'MISSING_API_KEY' || response.status === 503) {
+              return {
+                available: false,
+                reason: 'Falta GEMINI_API_KEY en Vercel (si ya la agregaste, haz Redeploy en Deployments).',
+              };
             }
-            return { available: true, error: payload.error || 'No se pudo consultar Gemini en este momento.' };
+            if (response.status === 404 || response.status === 405) {
+              return { available: false, reason: 'Endpoint /api/parse-text no activo en este entorno.' };
+            }
+            return {
+              available: true,
+              error: `HTTP ${response.status}: ${payload.error || 'No se pudo consultar Gemini en este momento.'}`,
+            };
           }
 
           const pedidos = Array.isArray(payload.pedidos)
             ? payload.pedidos.map((p) => hydrateDraftFromCatalog(p, catalog))
             : [];
           return { available: true, pedidos };
-        } catch (_) {
+        } catch (err) {
           clearTimeout(timeoutId);
-          return { available: false, reason: 'No hubo conexión con /api/parse-text.' };
+          const isTimeout = err && err.name === 'AbortError';
+          return {
+            available: false,
+            reason: isTimeout
+              ? 'La consulta a Gemini excedió el tiempo de espera.'
+              : 'No hubo conexión con /api/parse-text.',
+          };
         }
       }
 
@@ -4621,10 +4675,16 @@
           renderStaging('', 'local');
           els.stagingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-          const fallbackDetail = aiResult.error
-            ? `${escapeHtml(aiResult.error)} Se usó el extractor local con tu Catálogo como respaldo.`
-            : 'Se usó el extractor local con tu Catálogo. Para activar Gemini IA en texto y dictado, despliega en Vercel con <code>GEMINI_API_KEY</code>.';
-          showNotice('info', 'Ordenado en modo local (respaldo sin IA)', fallbackDetail);
+          const detailMsg = aiResult.error || aiResult.reason || 'Endpoint de IA no disponible.';
+          const catalogTip =
+            catalog.length === 0
+              ? ' Además, tu <strong>Catálogo está vacío</strong>: carga el catálogo de ejemplo para detectar productos y precios.'
+              : '';
+          showNotice(
+            'info',
+            'Ordenado en modo local (respaldo sin IA)',
+            `${escapeHtml(detailMsg)} Se usó el extractor local como respaldo.${catalogTip}`
+          );
         } finally {
           setParseLoading(false);
         }

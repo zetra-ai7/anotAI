@@ -105,7 +105,7 @@ function buildSystemPrompt(referenceIsoDate, catalog, sourceType = 'text') {
     '3. DIRECCIÓN, TELÉFONOS Y TIPO DE ENTREGA:',
     '   - Números de calle y departamento (ej. "Av. Irarrázaval 2450 depto 804, Ñuñoa", "Av. Italia 1450 depto 302") van SOLO en "direccion".',
     '   - Ignora números de teléfono (+56 9..., 987654321) en "direccion" y en "items".',
-    '   - "tipoEntrega": "Despacho" si mencionan envío, delivery, despacho o dirección de entrega; "Retiro" si mencionan retiro, local, tienda o pasar a buscar; "" si no se menciona.',
+    '   - "tipoEntrega": "Despacho" si mencionan envío, delivery, despacho o dirección de entrega; "Retiro" si mencionan retiro, local, tienda o pasar a buscar; null si no se menciona.',
     '   - Si tipoEntrega es "Retiro", deja direccion: "".',
     '4. FECHAS RELATIVAS Y HORA:',
     '   - Resuelve fechas relativas usando la fecha actual de Chile ("hoy", "mañana", "pasado mañana", "el viernes", "este sábado" -> próxima ocurrencia) en formato YYYY-MM-DD.',
@@ -141,7 +141,7 @@ const RESPONSE_SCHEMA = {
           cliente: { type: 'STRING', description: 'Nombre del cliente o "" si no aparece' },
           fechaEntrega: { type: 'STRING', description: 'Formato YYYY-MM-DD o "" si no aparece' },
           horaEntrega: { type: 'STRING', description: 'Formato HH:MM o "" si no aparece' },
-          tipoEntrega: { type: 'STRING', enum: ['Retiro', 'Despacho', ''] },
+          tipoEntrega: { type: 'STRING', enum: ['Retiro', 'Despacho'], nullable: true },
           direccion: { type: 'STRING', description: 'Dirección y comuna o "" si no aplica/no aparece' },
           metodoPago: { type: 'STRING', description: 'Transferencia, Efectivo, Débito, Crédito o ""' },
           pagado: {
@@ -288,6 +288,17 @@ async function callGeminiExtraction({
     model
   )}:generateContent`;
 
+  const generationConfig = {
+    responseMimeType: 'application/json',
+    responseSchema: RESPONSE_SCHEMA,
+    temperature: 0.1,
+  };
+
+  // En gemini-2.5-flash desactivar thinking tokens reduce latencia de ~12s a ~1s y evita timeouts en Vercel
+  if (/^gemini-2\.5/i.test(model)) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
   const payload = {
     system_instruction: {
       parts: [{ text: buildSystemPrompt(referenceDate, cleanCatalog, sourceType) }],
@@ -298,11 +309,7 @@ async function callGeminiExtraction({
         parts,
       },
     ],
-    generationConfig: {
-      responseMimeType: 'application/json',
-      responseSchema: RESPONSE_SCHEMA,
-      temperature: 0.1,
-    },
+    generationConfig,
   };
 
   const controller = new AbortController();

@@ -105,7 +105,7 @@ function loadFrontendEngine() {
   assert.ok(idx > 0, 'Debe existir la sección DOM REFERENCES');
   const code =
     scriptMatch[1].slice(0, idx) +
-    '\nmodule.exports = { parseTextToOrders, hydrateDraftFromCatalog, buildOrderSnapshot, computeOrderFinancials, computeUnitMetrics, matchCatalogProduct, buildWhatsAppSummary, getLocalIsoDate };';
+    '\nmodule.exports = { EXAMPLE_CATALOG, parseTextToOrders, hydrateDraftFromCatalog, buildOrderSnapshot, computeOrderFinancials, computeUnitMetrics, matchCatalogProduct, buildWhatsAppSummary, getLocalIsoDate };';
   const sandbox = {
     module: { exports: {} },
     console,
@@ -247,10 +247,15 @@ test('api/parse-text.js — hace match contra catálogo, sanitiza IDs inventados
     assert.equal(p.items[1].productId, 'cat_brownies_6');
     assert.equal(p.items[2].productId, null); // ID alucinado saneado a null
 
-    // Verifica configuración de llamada a Gemini
+    // Verifica configuración de llamada a Gemini (baja latencia en Vercel y esquema válido)
     const call = mock.calls[0];
     assert.equal(call.init.headers['x-goog-api-key'], 'test-key-only');
     assert.equal(call.body.generationConfig.responseMimeType, 'application/json');
+    assert.deepEqual(call.body.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+    const tipoSchema =
+      call.body.generationConfig.responseSchema.properties.pedidos.items.properties.tipoEntrega;
+    assert.deepEqual(tipoSchema.enum, ['Retiro', 'Despacho']);
+    assert.equal(tipoSchema.nullable, true);
     const sysPrompt = call.body.system_instruction.parts[0].text;
     assert.match(sysPrompt, /PROHIBIDO EXTRAER O INVENTAR PRECIOS/i);
     assert.match(sysPrompt, /cat_brownies_6/);
@@ -450,3 +455,68 @@ test('Privacidad en resumen de WhatsApp — nunca incluye costos, ganancias ni m
   assert.doesNotMatch(summary, /6\.300/);
   assert.doesNotMatch(summary, /8\.100/);
 });
+
+test('Respaldo local — bloque desafiante de 3 pedidos chilenos mal escritos sin ítems basura y con match fonético', () => {
+  const engine = loadFrontendEngine();
+  const cat = engine.EXAMPLE_CATALOG.map((p) => ({ ...p }));
+
+  const challengingPrompt = [
+    'wena hola!! soy la cata morales mi celu es +569 87654321 te keria pedir 1 tres leches y 2 cajitas de brauni pa mañana tipo 6 y media d la tarde xfa!! mandar a av irarrazaval 2450 dpto 804 ñuñoa creo q eran como 10 lucas verdad?? ya te transferi recien',
+    '',
+    'oye soy diego perez anotame media docena empanadas de pino y 1 pie de limon pal viernes a mediodia paso a buscar al local pago en efectivo alla',
+    '',
+    'holi! fran silva: 1 docena de alfajores y 2 galletas de pistacho para hoy 20:00 despacho a av providencia 2500 of 12, providencia, por pagar en transferencia',
+  ].join('\n');
+
+  const parsed = engine.parseTextToOrders(challengingPrompt, cat);
+  assert.equal(parsed.length, 3);
+
+  // Pedido 1: Cata Morales — 1 tres leches ($26.000) + 2 cajitas de brauni ($8.500 c/u) = $43.000
+  const o1 = engine.buildOrderSnapshot(engine.hydrateDraftFromCatalog(parsed[0], cat));
+  assert.equal(o1.cliente, 'Cata Morales');
+  assert.equal(o1.horaEntrega, '18:30');
+  assert.equal(o1.tipoEntrega, 'Despacho');
+  assert.match(o1.direccion, /av irarrazaval 2450 dpto 804 ñuñoa/i);
+  assert.equal(o1.metodoPago, 'Transferencia');
+  assert.equal(o1.pagado, true);
+  assert.equal(o1.items.length, 2);
+  assert.equal(o1.items[0].productId, 'cat_torta_tres_leches');
+  assert.equal(o1.items[0].cantidad, 1);
+  assert.equal(o1.items[1].productId, 'cat_brownies_6');
+  assert.equal(o1.items[1].cantidad, 2);
+  assert.equal(o1.totalCLP, 43000);
+  assert.equal(o1.costoTotalCLP, 18300);
+  assert.equal(o1.gananciaCLP, 24700);
+
+  // Pedido 2: Diego Perez — 6 empanadas ($2.400 c/u = $14.400) + 1 pie ($12.500) = $26.900
+  const o2 = engine.buildOrderSnapshot(engine.hydrateDraftFromCatalog(parsed[1], cat));
+  assert.equal(o2.cliente, 'Diego Perez');
+  assert.equal(o2.horaEntrega, '12:00');
+  assert.equal(o2.tipoEntrega, 'Retiro');
+  assert.equal(o2.direccion, '');
+  assert.equal(o2.metodoPago, 'Efectivo');
+  assert.equal(o2.pagado, false);
+  assert.equal(o2.items.length, 2);
+  assert.equal(o2.items[0].productId, 'cat_empanada_pino');
+  assert.equal(o2.items[0].cantidad, 6);
+  assert.equal(o2.items[1].productId, 'cat_pie_limon');
+  assert.equal(o2.items[1].cantidad, 1);
+  assert.equal(o2.totalCLP, 26900);
+
+  // Pedido 3: Fran Silva — 1x Caja 12 alfajores ($9.500) + 2x Galletas de pistacho (fuera de catálogo, $0)
+  const o3 = engine.buildOrderSnapshot(engine.hydrateDraftFromCatalog(parsed[2], cat));
+  assert.equal(o3.cliente, 'Fran Silva');
+  assert.equal(o3.horaEntrega, '20:00');
+  assert.equal(o3.tipoEntrega, 'Despacho');
+  assert.match(o3.direccion, /av providencia 2500 of 12, providencia/i);
+  assert.equal(o3.metodoPago, 'Transferencia');
+  assert.equal(o3.pagado, false);
+  assert.equal(o3.items.length, 2);
+  assert.equal(o3.items[0].productId, 'cat_alfajores_12');
+  assert.equal(o3.items[0].cantidad, 1);
+  assert.equal(o3.items[1].productId, null);
+  assert.equal(o3.items[1].cantidad, 2);
+  assert.match(o3.items[1].nombre, /galletas de pistacho/i);
+  assert.equal(o3.totalCLP, 9500);
+});
+
