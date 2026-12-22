@@ -102,9 +102,10 @@ function buildSystemPrompt(referenceIsoDate, catalog, sourceType = 'text') {
     '   - Si el producto NO existe en el catálogo o el catálogo está vacío, devuelve productId: null, "nombreDetectado" con el nombre limpio del producto y "cantidad" (entero >= 1).',
     '   - Interpreta cantidades habladas: "un/una" = 1, "dos" = 2, "media docena" = 6, "una docena" = 12 (salvo que el producto del catálogo ya sea una caja/docena, ej. "1 docena de alfajores" -> cantidad: 1 si el producto es "Caja de 12 alfajores").',
     '   - No incluyas saludos, direcciones, fechas ni notas de pago dentro de "nombreDetectado".',
-    '3. DIRECCIÓN, TELÉFONOS Y TIPO DE ENTREGA:',
+    '3. DIRECCIÓN, TELÉFONO, NOTAS Y TIPO DE ENTREGA:',
     '   - Números de calle y departamento (ej. "Av. Irarrázaval 2450 depto 804, Ñuñoa", "Av. Italia 1450 depto 302") van SOLO en "direccion".',
-    '   - Ignora números de teléfono (+56 9..., 987654321) en "direccion" y en "items".',
+    '   - Si el mensaje trae un número de teléfono o WhatsApp (ej. "+56 9 8765 4321", "987654321"), guárdalo en "telefono" (nunca en "direccion" ni en "items"). Si no aparece, devuelve "".',
+    '   - "notas": extrae instrucciones especiales, alergias, dedicatorias o indicaciones de entrega (ej. "sin nueces", "mensaje: Feliz cumple Mamá", "tocar timbre 804", "dejar en conserjería"). Si no hay notas, devuelve "".',
     '   - "tipoEntrega": "Despacho" si mencionan envío, delivery, despacho o dirección de entrega; "Retiro" si mencionan retiro, local, tienda o pasar a buscar; null si no se menciona.',
     '   - Si tipoEntrega es "Retiro", deja direccion: "".',
     '4. FECHAS RELATIVAS Y HORA:',
@@ -115,7 +116,7 @@ function buildSystemPrompt(referenceIsoDate, catalog, sourceType = 'text') {
     '5. PAGO Y CLIENTE:',
     '   - "cliente": nombre de la persona o "" si no aparece. Nunca inventes nombres.',
     '   - "metodoPago": "Transferencia", "Efectivo", "Débito", "Crédito" o "" si no aparece.',
-    '   - "pagado": true si confirman que ya pagaron/transfirieron/enviaron comprobante; false si dicen explícitamente que está por pagar o pagan al recibir/retirar; null si no se menciona estado de pago.',
+    '   - "pagado": true si confirman que ya pagaron/transfirieron el total/enviaron comprobante; false si dicen explícitamente que está por pagar o pagan al recibir/retirar; null si no se menciona estado de pago.',
     '6. MÚLTIPLES PEDIDOS:',
     '   - Si en un mismo mensaje o audio hay varios clientes o varios pedidos distintos, devuélvelos todos como objetos separados en "pedidos".',
     sourceType === 'audio'
@@ -139,10 +140,12 @@ const RESPONSE_SCHEMA = {
         type: 'OBJECT',
         properties: {
           cliente: { type: 'STRING', description: 'Nombre del cliente o "" si no aparece' },
+          telefono: { type: 'STRING', description: 'Teléfono del cliente (ej. +56 9 8765 4321) o "" si no aparece' },
           fechaEntrega: { type: 'STRING', description: 'Formato YYYY-MM-DD o "" si no aparece' },
           horaEntrega: { type: 'STRING', description: 'Formato HH:MM o "" si no aparece' },
           tipoEntrega: { type: 'STRING', enum: ['Retiro', 'Despacho'], nullable: true },
           direccion: { type: 'STRING', description: 'Dirección y comuna o "" si no aplica/no aparece' },
+          notas: { type: 'STRING', description: 'Notas del pedido (ej. sin nueces, dedicatoria, timbre) o "" si no hay' },
           metodoPago: { type: 'STRING', description: 'Transferencia, Efectivo, Débito, Crédito o ""' },
           pagado: {
             type: 'BOOLEAN',
@@ -168,10 +171,12 @@ const RESPONSE_SCHEMA = {
         },
         required: [
           'cliente',
+          'telefono',
           'fechaEntrega',
           'horaEntrega',
           'tipoEntrega',
           'direccion',
+          'notas',
           'metodoPago',
           'pagado',
           'items',
@@ -250,17 +255,32 @@ function sanitizeOrder(raw, validCatalogIds = new Set()) {
       ? rawClient
       : '';
 
+  const rawPhone = safeStr(raw && raw.telefono);
+  const phoneDigits = rawPhone.replace(/\D/g, '');
+  const telefono =
+    phoneDigits.length >= 8 && !/^(?:no\s+especificado|ninguno|n\/a|null)$/i.test(rawPhone)
+      ? rawPhone.slice(0, 32)
+      : '';
+
+  const rawNotes = safeStr(raw && raw.notas);
+  const notas =
+    rawNotes && !/^(?:ninguna|sin\s+notas|no\s+aplica|n\/a|null)$/i.test(rawNotes)
+      ? rawNotes.slice(0, 300)
+      : '';
+
   let pagado = null;
   if (raw && raw.pagado === true) pagado = true;
   else if (raw && raw.pagado === false) pagado = false;
 
-  // Regla central: nunca devolver totalCLP, costoTotalCLP ni precios desde la IA.
+  // Regla central: nunca devolver totalCLP, costoTotalCLP, costoDespachoCLP, abonoCLP ni precios desde la IA.
   return {
     cliente,
+    telefono,
     fechaEntrega,
     horaEntrega,
     tipoEntrega,
     direccion: tipoEntrega === 'Retiro' ? '' : direccion,
+    notas,
     metodoPago,
     pagado,
     items,
