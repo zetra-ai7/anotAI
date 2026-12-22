@@ -508,7 +508,45 @@
       font-weight: 600;
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
+    }
+
+    .interim-bar-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 220px;
+    }
+
+    .mic-meter-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      flex-shrink: 0;
+    }
+
+    .mic-meter-wrap[hidden] { display: none; }
+
+    .mic-meter {
+      width: 68px;
+      height: 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+    }
+
+    .mic-meter-fill {
+      height: 100%;
+      width: 4%;
+      border-radius: var(--radius-pill);
+      background: var(--emerald);
+      transition: width 0.08s linear;
     }
 
     .interim-bar[hidden] { display: none; }
@@ -1740,8 +1778,16 @@
           ></textarea>
 
           <div id="interimBar" class="interim-bar" hidden aria-live="polite">
-            <span class="recording-dot" style="background: var(--crimson);"></span>
-            <span id="interimText">Escuchando en español de Chile (es-CL)...</span>
+            <div class="interim-bar-main">
+              <span class="recording-dot" style="background: var(--crimson);"></span>
+              <span id="interimText">Escuchando en español de Chile (es-CL)...</span>
+            </div>
+            <div id="micMeterWrap" class="mic-meter-wrap" hidden>
+              <span>Voz</span>
+              <div class="mic-meter" aria-hidden="true">
+                <div id="micMeterFill" class="mic-meter-fill"></div>
+              </div>
+            </div>
           </div>
 
           <div class="capture-actions">
@@ -2142,11 +2188,11 @@
       let lastDeletedOrder = null;
       let lastDeletedCatalog = null;
 
-      // Dictado por voz (Web Speech API + respaldo automático MediaRecorder -> Gemini IA)
+      // Dictado por voz (micrófono con Gemini IA en producción + respaldo Web Speech API es-CL)
       let recognition = null;
       let isRecording = false;
-      let recordingMode = 'speech'; // 'speech' | 'media'
-      let preferMediaDictation = false;
+      let recordingMode = 'media'; // 'media' | 'speech'
+      let preferMediaDictation = true;
       let speechBaseText = '';
       let speechFinalChunk = '';
       let speechInterimChunk = '';
@@ -2158,6 +2204,11 @@
       let mediaChunks = [];
       let mediaTimerId = null;
       let mediaStartedAt = 0;
+      let audioCtx = null;
+      let micMeterRaf = null;
+      let mediaPeakLevel = 0;
+      let mediaMeterActive = false;
+      let activeMicLabel = '';
 
       /* ================================================================
          DATE, CURRENCY & FINANCIAL CALCULATIONS (100% DETERMINISTIC)
@@ -3520,6 +3571,8 @@
         orderInput: document.getElementById('orderInput'),
         interimBar: document.getElementById('interimBar'),
         interimText: document.getElementById('interimText'),
+        micMeterWrap: document.getElementById('micMeterWrap'),
+        micMeterFill: document.getElementById('micMeterFill'),
         btnLoadExample: document.getElementById('btnLoadExample'),
         btnParseText: document.getElementById('btnParseText'),
         parseIcon: document.getElementById('parseIcon'),
@@ -4740,6 +4793,8 @@
           els.dictateIcon = document.getElementById('dictateIcon');
           els.dictateLabel.textContent = 'Dictar pedido';
           els.interimBar.hidden = true;
+          if (els.micMeterWrap) els.micMeterWrap.hidden = true;
+          if (els.micMeterFill) els.micMeterFill.style.width = '4%';
         }
       }
 
@@ -4752,6 +4807,7 @@
           els.dictateIcon = document.getElementById('dictateIcon');
           els.dictateLabel.textContent = 'Transcribiendo con IA...';
           els.interimBar.hidden = false;
+          if (els.micMeterWrap) els.micMeterWrap.hidden = true;
           els.interimText.textContent = 'Transcribiendo tu voz y ordenando el pedido con Gemini IA...';
         } else {
           setDictationUI(false);
@@ -4767,11 +4823,60 @@
         );
       }
 
+      function startMicLevelMeter(stream) {
+        mediaPeakLevel = 0;
+        mediaMeterActive = false;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx || !els.micMeterWrap || !els.micMeterFill) return;
+          audioCtx = new AudioCtx();
+          const source = audioCtx.createMediaStreamSource(stream);
+          const analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 512;
+          source.connect(analyser);
+          const data = new Uint8Array(analyser.fftSize);
+          els.micMeterWrap.hidden = false;
+          mediaMeterActive = true;
+
+          const tick = () => {
+            if (!mediaMeterActive || !audioCtx) return;
+            analyser.getByteTimeDomainData(data);
+            let peak = 0;
+            for (let i = 0; i < data.length; i++) {
+              const v = Math.abs(data[i] - 128) / 128;
+              if (v > peak) peak = v;
+            }
+            if (peak > mediaPeakLevel) mediaPeakLevel = peak;
+            const pct = Math.min(100, Math.max(4, Math.round(peak * 260)));
+            els.micMeterFill.style.width = `${pct}%`;
+            micMeterRaf = requestAnimationFrame(tick);
+          };
+          tick();
+        } catch (_) {
+          mediaMeterActive = false;
+        }
+      }
+
+      function stopMicLevelMeter() {
+        mediaMeterActive = false;
+        if (micMeterRaf) {
+          cancelAnimationFrame(micMeterRaf);
+          micMeterRaf = null;
+        }
+        if (audioCtx) {
+          try { audioCtx.close(); } catch (_) {}
+          audioCtx = null;
+        }
+        if (els.micMeterWrap) els.micMeterWrap.hidden = true;
+        if (els.micMeterFill) els.micMeterFill.style.width = '4%';
+      }
+
       function stopMediaStreamTracks() {
         if (mediaTimerId) {
           clearInterval(mediaTimerId);
           mediaTimerId = null;
         }
+        stopMicLevelMeter();
         if (mediaStream) {
           try {
             mediaStream.getTracks().forEach((t) => t.stop());
@@ -4800,13 +4905,24 @@
         return `${mins}:${secs}`;
       }
 
-      async function processRecordedDictationBlob(blob, mimeType) {
+      async function processRecordedDictationBlob(blob, mimeType, measuredPeak, hadMeter, micName) {
         if (!blob || blob.size < 400) {
           setDictationUI(false);
           showNotice(
             'info',
             'Grabación muy corta',
             'Mantén el micrófono activo mientras hablas y luego aprieta <strong>Detener dictado</strong>.'
+          );
+          return;
+        }
+
+        if (hadMeter && measuredPeak < 0.008) {
+          setDictationUI(false);
+          const micDetail = micName ? ` (<strong>${escapeHtml(micName)}</strong>)` : '';
+          showNotice(
+            'warn',
+            'Tu micrófono no captó sonido',
+            `El micrófono activo${micDetail} grabó en silencio total. Revisa que no esté muteado o cambia el micrófono seleccionado en el ícono de ajustes a la izquierda de la dirección web arriba (o en Configuración de sonido de Windows).`
           );
           return;
         }
@@ -4837,13 +4953,19 @@
 
           const contentType = response.headers.get('content-type') || '';
           if (!contentType.includes('application/json')) {
-            showVercelSetupNotice('El endpoint /api/parse-audio no está activo en este servidor.');
+            preferMediaDictation = false;
+            showNotice(
+              'info',
+              'Dictado con IA no disponible en modo local',
+              'Vuelve a apretar <strong>Dictar pedido</strong> para usar el reconocimiento de voz local del navegador.'
+            );
             return;
           }
 
           const payload = await response.json();
           if (!response.ok) {
-            if (payload.code === 'MISSING_API_KEY' || response.status === 404 || response.status === 405) {
+            if (payload.code === 'MISSING_API_KEY' || response.status === 404 || response.status === 405 || response.status === 503) {
+              preferMediaDictation = false;
               showVercelSetupNotice(payload.error || 'Falta configurar GEMINI_API_KEY en Vercel.');
             } else {
               showNotice(
@@ -4870,7 +4992,7 @@
               transcript ? 'Dictado transcrito' : 'No se escuchó voz clara',
               transcript
                 ? 'Agregamos tu dictado al cuadro de texto. Edítalo si quieres y aprieta <strong>Ordenar pedido</strong>.'
-                : 'Habla un poco más cerca del micrófono e intenta nuevamente.'
+                : 'Habla un poco más cerca del micrófono (fíjate que la barra verde de <strong>Voz</strong> se mueva al hablar) e intenta nuevamente.'
             );
             return;
           }
@@ -4880,8 +5002,8 @@
           els.stagingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
           showToast(
             extracted.length === 1
-              ? 'Dictado procesado con IA: 1 pedido listo para revisar.'
-              : `Dictado procesado con IA: ${extracted.length} pedidos listos para revisar.`
+              ? 'Dictado transcrito y ordenado con IA: 1 pedido listo.'
+              : `Dictado transcrito y ordenado con IA: ${extracted.length} pedidos listos.`
           );
         } catch (_) {
           showNotice(
@@ -4939,6 +5061,10 @@
         }
 
         try {
+          const audioTrack = mediaStream.getAudioTracks()[0];
+          activeMicLabel = audioTrack && audioTrack.label ? audioTrack.label.trim() : '';
+          const shortMic = activeMicLabel ? ` · ${activeMicLabel.slice(0, 28)}` : '';
+
           const mimeType = pickRecorderMimeType();
           mediaChunks = [];
           mediaRecorder = mimeType
@@ -4958,10 +5084,13 @@
           mediaRecorder.onstop = () => {
             const finalMime = (mediaRecorder && mediaRecorder.mimeType) || mimeType || 'audio/webm';
             const chunksCopy = mediaChunks.slice();
+            const measuredPeak = mediaPeakLevel;
+            const hadMeter = mediaMeterActive;
+            const micName = activeMicLabel;
             mediaChunks = [];
             stopMediaStreamTracks();
             const blob = new Blob(chunksCopy, { type: finalMime });
-            processRecordedDictationBlob(blob, finalMime);
+            processRecordedDictationBlob(blob, finalMime, measuredPeak, hadMeter, micName);
           };
 
           recordingMode = 'media';
@@ -4969,15 +5098,16 @@
           mediaRecorder.start(250);
           setDictationUI(
             true,
-            'Grabando voz con Gemini IA (0:00)... Habla tu pedido y luego aprieta "Detener dictado".'
+            `Grabando con Gemini IA (0:00${shortMic}) · Habla y luego aprieta "Detener dictado".`
           );
+          startMicLevelMeter(mediaStream);
           if (autoSwitched) {
             showToast('Usando dictado directo con Gemini IA.');
           }
           mediaTimerId = setInterval(() => {
             if (!isRecording || recordingMode !== 'media') return;
             const elapsed = formatElapsedSec(Date.now() - mediaStartedAt);
-            els.interimText.textContent = `Grabando voz con Gemini IA (${elapsed})... Habla y aprieta "Detener dictado".`;
+            els.interimText.textContent = `Grabando con Gemini IA (${elapsed}${shortMic}) · Aprieta "Detener dictado" al terminar.`;
           }, 500);
         } catch (_) {
           stopMediaStreamTracks();
