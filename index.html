@@ -208,6 +208,9 @@
 
     .view-tabs {
       display: inline-flex;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
       background: var(--bg-surface);
       padding: 4px;
       border-radius: 12px;
@@ -216,10 +219,14 @@
       gap: 4px;
     }
 
+    .view-tabs::-webkit-scrollbar { display: none; }
+
     .view-tab-btn {
       display: inline-flex;
       align-items: center;
       gap: 7px;
+      white-space: nowrap;
+      flex-shrink: 0;
       border: none;
       background: transparent;
       padding: 8px 15px;
@@ -1726,6 +1733,585 @@
       padding-top: 8px;
     }
 
+    /* ================= ESTADÍSTICAS VIEW ================= */
+    .stats-demo-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stats-demo-banner strong {
+      color: #6ee7b7;
+    }
+
+    .stats-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stats-pickers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .stats-picker-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stats-picker-field label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stats-picker-field .input {
+      height: 36px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      min-width: 152px;
+    }
+
+    .stats-mode-toggle {
+      display: inline-flex;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .stats-mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 7px;
+      transition: all 0.14s ease;
+    }
+
+    .stats-mode-btn.active {
+      background: var(--navy);
+      color: #fff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
+    }
+
+    .stats-notice-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 0.83rem;
+      color: var(--ink-primary);
+    }
+
+    .stats-notice-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .stats-section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .stats-section-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.01em;
+    }
+
+    .stats-section-sub {
+      font-size: 0.77rem;
+      color: var(--ink-muted);
+    }
+
+    .stats-compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stats-compare-grid.cols-3 {
+      grid-template-columns: 1fr;
+    }
+
+    .stats-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .stats-card.is-profit {
+      border-color: var(--emerald-border);
+      background: linear-gradient(180deg, #ffffff 0%, #f0fdf8 100%);
+    }
+
+    .stats-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stats-card-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .stats-card-val {
+      font-size: 1.32rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .stats-card.is-profit .stats-card-val {
+      color: var(--emerald-text);
+    }
+
+    .stats-card-prev {
+      font-size: 0.75rem;
+      color: var(--ink-secondary);
+    }
+
+    .delta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      font-size: 0.7rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .delta-pill.is-up {
+      background: #dcfce7;
+      color: #065f46;
+    }
+
+    .delta-pill.is-down {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .delta-pill.is-flat {
+      background: var(--bg-inset);
+      color: var(--ink-secondary);
+    }
+
+    /* Charts */
+    .chart-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+    }
+
+    .chart-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chart-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .chart-dot.sales { background: #0f172a; }
+    .chart-dot.profit { background: #10b981; }
+
+    .chart-tooltip-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 0.79rem;
+      color: var(--ink-secondary);
+      margin-bottom: 10px;
+    }
+
+    .chart-tooltip-bar strong {
+      color: var(--navy);
+    }
+
+    .chart-tooltip-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: center;
+    }
+
+    .chart-tooltip-profit {
+      color: var(--emerald-text);
+      font-weight: 800;
+    }
+
+    .chart-scroll {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .chart-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+    }
+
+    .chart-svg .bar-group {
+      cursor: pointer;
+    }
+
+    .chart-svg .bar-hit {
+      fill: transparent;
+      transition: fill 0.12s ease;
+    }
+
+    .chart-svg .bar-group:hover .bar-hit,
+    .chart-svg .bar-group.is-selected .bar-hit {
+      fill: rgba(16, 185, 129, 0.11);
+    }
+
+    .chart-svg .bar-sales {
+      fill: #0f172a;
+      transition: opacity 0.12s ease;
+    }
+
+    .chart-svg .bar-profit {
+      fill: #10b981;
+      transition: opacity 0.12s ease;
+    }
+
+    .chart-svg .bar-group:hover .bar-sales,
+    .chart-svg .bar-group:hover .bar-profit {
+      opacity: 0.86;
+    }
+
+    .stats-two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    /* Weekday bars */
+    .weekday-chart {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      align-items: end;
+      min-height: 178px;
+      padding-top: 8px;
+    }
+
+    .weekday-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .weekday-val {
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      text-align: center;
+      min-height: 16px;
+    }
+
+    .weekday-bar-track {
+      width: 100%;
+      max-width: 44px;
+      height: 112px;
+      background: var(--bg-inset);
+      border-radius: 8px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+      padding: 2px;
+    }
+
+    .weekday-bar-fill {
+      width: 100%;
+      border-radius: 6px;
+      background: #0f172a;
+      min-height: 4px;
+      transition: height 0.25s ease;
+    }
+
+    .weekday-col.is-best .weekday-bar-fill {
+      background: #10b981;
+    }
+
+    .weekday-col.is-best .weekday-val {
+      color: var(--emerald-text);
+      font-weight: 800;
+    }
+
+    .weekday-label {
+      font-size: 0.77rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .weekday-sub {
+      font-size: 0.68rem;
+      color: var(--ink-muted);
+      text-align: center;
+    }
+
+    /* Rankings & Breakdowns */
+    .ranking-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ranking-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .ranking-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.83rem;
+    }
+
+    .ranking-name {
+      font-weight: 700;
+      color: var(--navy);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .ranking-pos {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: var(--bg-inset);
+      color: var(--ink-secondary);
+      font-size: 0.71rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .ranking-row:first-child .ranking-pos {
+      background: var(--navy);
+      color: #fff;
+    }
+
+    .ranking-metric {
+      font-weight: 800;
+      color: var(--navy);
+      white-space: nowrap;
+      font-size: 0.82rem;
+    }
+
+    .ranking-metric.is-profit {
+      color: var(--emerald-text);
+    }
+
+    .ranking-bar-bg {
+      height: 7px;
+      background: var(--bg-inset);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .ranking-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #0f172a;
+    }
+
+    .ranking-bar-fill.is-profit {
+      background: #10b981;
+    }
+
+    .ranking-meta {
+      font-size: 0.73rem;
+      color: var(--ink-muted);
+    }
+
+    .breakdown-stack-bar {
+      display: flex;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--bg-inset);
+      margin: 6px 0 12px;
+    }
+
+    .breakdown-seg { height: 100%; transition: width 0.25s ease; }
+    .breakdown-seg.navy { background: #0f172a; }
+    .breakdown-seg.emerald { background: #10b981; }
+    .breakdown-seg.amber { background: #f59e0b; }
+    .breakdown-seg.rose { background: #ef4444; }
+
+    .breakdown-items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .breakdown-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.83rem;
+      padding: 7px 10px;
+      background: var(--bg-inset);
+      border-radius: var(--radius-sm);
+    }
+
+    .breakdown-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .breakdown-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .breakdown-dot.navy { background: #0f172a; }
+    .breakdown-dot.emerald { background: #10b981; }
+    .breakdown-dot.amber { background: #f59e0b; }
+    .breakdown-dot.rose { background: #ef4444; }
+
+    /* Daily History Table */
+    .stats-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+    }
+
+    .stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+      min-width: 590px;
+    }
+
+    .stats-table th {
+      background: var(--bg-inset);
+      color: var(--ink-muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .stats-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--ink-primary);
+    }
+
+    .stats-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .stats-table tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .stats-table .num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .stats-table .profit-cell {
+      color: var(--emerald-text);
+      font-weight: 800;
+    }
+
+    .stats-table tfoot td {
+      background: #f1f5f9;
+      font-weight: 800;
+      border-top: 1px solid var(--border-strong);
+      color: var(--navy);
+    }
+
+    .stats-empty-inline {
+      padding: 20px 14px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 0.83rem;
+      background: var(--bg-inset);
+      border-radius: var(--radius-sm);
+    }
+
     /* Responsive */
     @media (min-width: 640px) {
       .topbar-inner { padding: 13px 24px; }
@@ -1736,11 +2322,14 @@
       .item-manual-grid { grid-template-columns: 1.4fr 1fr 1fr; }
       .financial-strip { grid-template-columns: repeat(3, 1fr); }
       .catalog-metrics { grid-template-columns: repeat(4, 1fr); }
+      .stats-compare-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+      .stats-two-col { grid-template-columns: repeat(2, 1fr); }
     }
 
     @media (min-width: 900px) {
       .kpi-grid { grid-template-columns: repeat(5, 1fr); gap: 12px; }
       .kpi-card-wide { grid-column: auto; }
+      .stats-compare-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
     }
   </style>
 </head>
@@ -1775,7 +2364,7 @@
     </div>
   </header>
 
-  <!-- Primary Section Tabs: Pedidos / Catálogo -->
+  <!-- Primary Section Tabs: Pedidos / Producción / Catálogo / Estadísticas -->
   <div class="view-nav-wrap">
     <nav class="view-tabs" role="tablist" aria-label="Secciones principales">
       <button id="navTabPedidos" type="button" class="view-tab-btn active" role="tab" aria-selected="true" data-view="pedidos">
@@ -1789,6 +2378,9 @@
       <button id="navTabCatalogo" type="button" class="view-tab-btn" role="tab" aria-selected="false" data-view="catalogo">
         Catálogo
         <span id="navCatalogCount" class="view-tab-pill tabular">0</span>
+      </button>
+      <button id="navTabEstadisticas" type="button" class="view-tab-btn" role="tab" aria-selected="false" data-view="estadisticas">
+        Estadísticas
       </button>
     </nav>
   </div>
@@ -2176,6 +2768,200 @@
       </section>
     </div>
 
+    <!-- ==================== VIEW 4: ESTADÍSTICAS ==================== -->
+    <div id="viewEstadisticas" class="view-section" hidden style="display:none; flex-direction:column; gap:18px;">
+      <!-- Demo Preview Mode Banner (only visible when previewing sample 60-day data in memory) -->
+      <div id="statsDemoBanner" class="stats-demo-banner" hidden>
+        <div>
+          <strong>Vista previa demo (60 días)</strong> · Estás viendo datos simulados en memoria. Tus pedidos reales guardados en este dispositivo siguen intactos.
+        </div>
+        <button id="btnExitStatsDemo" type="button" class="btn btn-emerald btn-sm">
+          Volver a mis datos reales
+        </button>
+      </div>
+
+      <!-- Period Selector & Filters Panel -->
+      <section class="panel" aria-labelledby="statsControlsTitle">
+        <div class="panel-header">
+          <div>
+            <h2 id="statsControlsTitle" class="panel-title">Estadísticas y rentabilidad</h2>
+            <p class="panel-desc">Calculado 100% desde tus pedidos guardados en este dispositivo. El despacho siempre se excluye de la ganancia y el margen real de productos.</p>
+          </div>
+          <div class="stats-mode-toggle" role="group" aria-label="Filtro de pedidos en estadísticas">
+            <button id="btnStatsScopeAll" type="button" class="stats-mode-btn active" data-stats-delivered="false" aria-pressed="true">
+              Todos los pedidos
+            </button>
+            <button id="btnStatsScopeDelivered" type="button" class="stats-mode-btn" data-stats-delivered="true" aria-pressed="false">
+              Solo entregados
+            </button>
+          </div>
+        </div>
+        <div class="panel-body" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="stats-controls-bar">
+            <div class="stats-pickers">
+              <div class="stats-picker-field">
+                <label for="statsMonthInput">Mes / Año</label>
+                <input id="statsMonthInput" type="month" class="input tabular" />
+              </div>
+              <div class="stats-picker-field">
+                <label for="statsDayInput">Día específico (vs. día anterior)</label>
+                <input id="statsDayInput" type="date" class="input tabular" />
+              </div>
+            </div>
+            <div class="stats-notice-actions">
+              <button id="btnStatsPreviewDemo" type="button" class="btn btn-soft btn-sm">
+                Probar vista demo (60 días)
+              </button>
+              <button id="btnStatsLoadSample" type="button" class="btn btn-secondary btn-sm">
+                Cargar historial de ejemplo (60 días)
+              </button>
+            </div>
+          </div>
+
+          <div id="statsLowDataNotice" class="stats-notice-bar" hidden>
+            <span id="statsLowDataText">
+              Todavía no tienes pedidos suficientes en meses distintos para comparar la evolución mensual. Puedes probar la vista demo sin tocar tus datos o cargar un historial de ejemplo de 60 días.
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. Día vs. Día anterior -->
+      <section aria-labelledby="statsDayCompareTitle">
+        <div class="stats-section-head">
+          <h3 id="statsDayCompareTitle" class="stats-section-title">Día vs. Día anterior</h3>
+          <span id="statsDayCompareSub" class="stats-section-sub"></span>
+        </div>
+        <div id="statsDayCompareGrid" class="stats-compare-grid cols-3"></div>
+      </section>
+
+      <!-- 2. Mes vs. Mes anterior -->
+      <section aria-labelledby="statsMonthCompareTitle">
+        <div class="stats-section-head">
+          <h3 id="statsMonthCompareTitle" class="stats-section-title">Mes vs. Mes anterior</h3>
+          <span id="statsMonthCompareSub" class="stats-section-sub"></span>
+        </div>
+        <div id="statsMonthCompareGrid" class="stats-compare-grid cols-4"></div>
+      </section>
+
+      <!-- 3. Gráfico: Ventas y ganancia por día del mes -->
+      <section class="panel" aria-labelledby="statsDailyChartTitle">
+        <div class="panel-header">
+          <div>
+            <h3 id="statsDailyChartTitle" class="panel-title">Ventas y ganancia por día</h3>
+            <p id="statsDailyChartDesc" class="panel-desc">Toca o pasa el cursor por cada día para ver pedidos, ventas, ganancia real y despacho.</p>
+          </div>
+          <div class="chart-legend" aria-hidden="true">
+            <span class="chart-legend-item"><span class="chart-dot sales"></span>Ventas CLP</span>
+            <span class="chart-legend-item"><span class="chart-dot profit"></span>Ganancia CLP</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="statsDailyTooltip" class="chart-tooltip-bar"></div>
+          <div id="statsDailyChartWrap" class="chart-scroll"></div>
+        </div>
+      </section>
+
+      <!-- 4. Gráficos: Mes por mes (6 meses) + Día de la semana (Lun-Dom) -->
+      <div class="stats-two-col">
+        <section class="panel" aria-labelledby="statsMonthlyChartTitle">
+          <div class="panel-header">
+            <div>
+              <h3 id="statsMonthlyChartTitle" class="panel-title">Mes por mes (últimos 6 meses)</h3>
+              <p class="panel-desc">Ventas totales vs. ganancia real de productos.</p>
+            </div>
+            <div class="chart-legend" aria-hidden="true">
+              <span class="chart-legend-item"><span class="chart-dot sales"></span>Ventas</span>
+              <span class="chart-legend-item"><span class="chart-dot profit"></span>Ganancia</span>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="statsMonthlyTooltip" class="chart-tooltip-bar"></div>
+            <div id="statsMonthlyChartWrap" class="chart-scroll"></div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="statsWeekdayChartTitle">
+          <div class="panel-header">
+            <div>
+              <h3 id="statsWeekdayChartTitle" class="panel-title">Promedio por día de la semana</h3>
+              <p id="statsWeekdayChartDesc" class="panel-desc">Venta promedio en días con pedidos (Lun–Dom).</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="statsWeekdayChartWrap"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 5. Top productos: Más vendidos y Más rentables -->
+      <div class="stats-two-col">
+        <section class="panel" aria-labelledby="statsTopUnitsTitle">
+          <div class="panel-header">
+            <div>
+              <h3 id="statsTopUnitsTitle" class="panel-title">Top productos más vendidos</h3>
+              <p class="panel-desc">Ranking por unidades vendidas en el mes seleccionado.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="statsTopUnitsList"></div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="statsTopProfitTitle">
+          <div class="panel-header">
+            <div>
+              <h3 id="statsTopProfitTitle" class="panel-title">Top productos más rentables</h3>
+              <p class="panel-desc">Ranking por ganancia real total (CLP) del mes.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="statsTopProfitList"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 6. Desgloses: Retiro vs. Despacho y Estado de cobro -->
+      <div class="stats-two-col">
+        <section class="panel" aria-labelledby="statsDeliveryBreakTitle">
+          <div class="panel-header">
+            <div>
+              <h3 id="statsDeliveryBreakTitle" class="panel-title">Retiro vs. Despacho</h3>
+              <p class="panel-desc">Distribución de entregas en el mes seleccionado.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="statsDeliveryBreakdown"></div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="statsPaymentBreakTitle">
+          <div class="panel-header">
+            <div>
+              <h3 id="statsPaymentBreakTitle" class="panel-title">Estado de cobro</h3>
+              <p class="panel-desc">Pagado vs. Abonado vs. Sin pago del mes.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="statsPaymentBreakdown"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 7. Tabla compacta de historial diario del mes -->
+      <section class="panel" aria-labelledby="statsDailyTableTitle">
+        <div class="panel-header">
+          <div>
+            <h3 id="statsDailyTableTitle" class="panel-title">Historial diario del mes</h3>
+            <p id="statsDailyTableDesc" class="panel-desc">Resumen día a día con ventas, costo, despacho, ganancia real y margen %.</p>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="statsDailyTableWrap"></div>
+        </div>
+      </section>
+    </div>
+
     <footer class="footer-note">
       anotAI · Datos guardados localmente en este dispositivo (<code>anotai_orders_v1</code> y <code>anotai_catalog_v1</code>) · Hecho para pequeños negocios en Chile
     </footer>
@@ -2307,6 +3093,14 @@
       let editingOrderModel = null;
       let lastDeletedOrder = null;
       let lastDeletedCatalog = null;
+      let statsMonthIso = '';
+      let statsDayIso = '';
+      let statsOnlyDelivered = false;
+      let statsDemoMode = false;
+      let statsDemoOrders = [];
+      let statsSelectedDayIso = '';
+      let statsSelectedMonthIso = '';
+      let lastStatsReport = null;
 
       /* ================================================================
          DATE, CURRENCY & FINANCIAL CALCULATIONS (100% DETERMINISTIC)
@@ -4093,6 +4887,469 @@
       }
 
       /* ================================================================
+         ESTADÍSTICAS DETERMINISTAS (LOCALSTORAGE, SIN LIBRERÍAS EXTERNAS)
+      ================================================================ */
+      const SHORT_MONTHS_ES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      const FULL_MONTHS_ES = [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+      ];
+      const WEEKDAY_ORDER = [
+        { jsDay: 1, shortLabel: 'Lun', fullLabel: 'Lunes' },
+        { jsDay: 2, shortLabel: 'Mar', fullLabel: 'Martes' },
+        { jsDay: 3, shortLabel: 'Mié', fullLabel: 'Miércoles' },
+        { jsDay: 4, shortLabel: 'Jue', fullLabel: 'Jueves' },
+        { jsDay: 5, shortLabel: 'Vie', fullLabel: 'Viernes' },
+        { jsDay: 6, shortLabel: 'Sáb', fullLabel: 'Sábado' },
+        { jsDay: 0, shortLabel: 'Dom', fullLabel: 'Domingo' },
+      ];
+
+      function shiftYearMonth(yearMonth, deltaMonths = 0) {
+        const match = String(yearMonth || '').match(/^(\d{4})-(\d{2})$/);
+        const baseY = match ? parseInt(match[1], 10) : new Date().getFullYear();
+        const baseM = match ? parseInt(match[2], 10) - 1 : new Date().getMonth();
+        const d = new Date(Date.UTC(baseY, baseM + deltaMonths, 1, 12, 0, 0));
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function getDaysInYearMonth(yearMonth) {
+        const match = String(yearMonth || '').match(/^(\d{4})-(\d{2})$/);
+        if (!match) return 30;
+        const y = parseInt(match[1], 10);
+        const m = parseInt(match[2], 10);
+        return new Date(Date.UTC(y, m, 0)).getUTCDate();
+      }
+
+      function formatMonthLabelEs(yearMonth, short = false) {
+        const match = String(yearMonth || '').match(/^(\d{4})-(\d{2})$/);
+        if (!match) return String(yearMonth || '');
+        const y = parseInt(match[1], 10);
+        const mIdx = parseInt(match[2], 10) - 1;
+        if (mIdx < 0 || mIdx > 11) return String(yearMonth);
+        return short ? SHORT_MONTHS_ES[mIdx] : `${FULL_MONTHS_ES[mIdx]} ${y}`;
+      }
+
+      function computePercentChange(currentVal, prevVal) {
+        const curr = Number(currentVal) || 0;
+        const prev = Number(prevVal) || 0;
+        if (prev === 0) {
+          if (curr > 0) return { pct: null, label: 'Nuevo', direction: 'up' };
+          return { pct: null, label: 'Sin datos previos', direction: 'flat' };
+        }
+        const pct = Math.round(((curr - prev) / Math.abs(prev)) * 1000) / 10;
+        const direction = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
+        const sign = pct > 0 ? '+' : '';
+        return { pct, label: `${sign}${formatMarginPct(pct)}`, direction };
+      }
+
+      function computeMarginPointsDelta(currentPct, prevPct, prevOrderCount) {
+        const curr = Number(currentPct) || 0;
+        const prev = Number(prevPct) || 0;
+        if (!prevOrderCount) {
+          if (curr > 0) return { diff: null, label: 'Nuevo', direction: 'up' };
+          return { diff: null, label: 'Sin datos previos', direction: 'flat' };
+        }
+        const diff = Math.round((curr - prev) * 10) / 10;
+        const direction = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
+        const sign = diff > 0 ? '+' : '';
+        const formatted = diff.toLocaleString('es-CL', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+        return { diff, label: `${sign}${formatted} pp`, direction };
+      }
+
+      function aggregateOrdersMetrics(ordersSubset) {
+        const list = Array.isArray(ordersSubset) ? ordersSubset : [];
+        let ventasProductosCLP = 0;
+        let despachoCLP = 0;
+        let ventasTotalesCLP = 0;
+        let costoTotalCLP = 0;
+        let gananciaCLP = 0;
+        let abonoCLP = 0;
+        let saldoPendienteCLP = 0;
+
+        for (const raw of list) {
+          const despacho = Math.max(0, Math.round(Number(raw && raw.costoDespachoCLP) || 0));
+          const subProd =
+            raw && raw.subtotalProductosCLP !== undefined && raw.subtotalProductosCLP !== null
+              ? Math.max(0, Math.round(Number(raw.subtotalProductosCLP) || 0))
+              : Math.max(0, Math.round((Number(raw && raw.totalCLP) || 0) - despacho));
+          const costo = Math.max(0, Math.round(Number(raw && raw.costoTotalCLP) || 0));
+          // Siempre excluye el despacho de la ganancia y margen real de productos
+          const gan = subProd - costo;
+          const total = subProd + despacho;
+          const abono = Math.max(0, Math.round(Number(raw && raw.abonoCLP) || 0));
+          const saldo =
+            raw && raw.saldoPendienteCLP !== undefined && raw.saldoPendienteCLP !== null
+              ? Math.max(0, Math.round(Number(raw.saldoPendienteCLP) || 0))
+              : Math.max(0, total - abono);
+
+          ventasProductosCLP += subProd;
+          despachoCLP += despacho;
+          ventasTotalesCLP += total;
+          costoTotalCLP += costo;
+          gananciaCLP += gan;
+          abonoCLP += Math.min(total, abono);
+          saldoPendienteCLP += saldo;
+        }
+
+        const pedidosCount = list.length;
+        const margenPct =
+          ventasProductosCLP > 0 ? Math.round((gananciaCLP / ventasProductosCLP) * 1000) / 10 : 0;
+        const ticketPromedioCLP = pedidosCount > 0 ? Math.round(ventasTotalesCLP / pedidosCount) : 0;
+
+        return {
+          pedidosCount,
+          ventasProductosCLP,
+          despachoCLP,
+          ventasTotalesCLP,
+          costoTotalCLP,
+          gananciaCLP,
+          margenPct,
+          ticketPromedioCLP,
+          abonoCLP,
+          saldoPendienteCLP,
+        };
+      }
+
+      function computeStatisticsReport(ordersList = orders, options = {}) {
+        const todayIso = getLocalIsoDate(0);
+        const dayIso = /^\d{4}-\d{2}-\d{2}$/.test(String(options.dayIso || ''))
+          ? String(options.dayIso)
+          : todayIso;
+        const monthIso = /^\d{4}-\d{2}$/.test(String(options.monthIso || ''))
+          ? String(options.monthIso)
+          : dayIso.slice(0, 7);
+        const onlyDelivered = Boolean(options.onlyDelivered);
+
+        const baseOrders = (Array.isArray(ordersList) ? ordersList : []).filter((o) =>
+          onlyDelivered ? Boolean(o && o.entregado) : true
+        );
+
+        // 1. Día vs. Día anterior
+        const prevDayIso = addDaysToIsoDate(dayIso, -1);
+        const dayCurrent = aggregateOrdersMetrics(baseOrders.filter((o) => o.fechaEntrega === dayIso));
+        const dayPrev = aggregateOrdersMetrics(baseOrders.filter((o) => o.fechaEntrega === prevDayIso));
+        const dayComparison = {
+          dayIso,
+          prevDayIso,
+          current: dayCurrent,
+          prev: dayPrev,
+          salesDelta: computePercentChange(dayCurrent.ventasTotalesCLP, dayPrev.ventasTotalesCLP),
+          profitDelta: computePercentChange(dayCurrent.gananciaCLP, dayPrev.gananciaCLP),
+          ordersDelta: computePercentChange(dayCurrent.pedidosCount, dayPrev.pedidosCount),
+        };
+
+        // 2. Mes vs. Mes anterior
+        const prevMonthIso = shiftYearMonth(monthIso, -1);
+        const monthOrders = baseOrders.filter((o) => String(o.fechaEntrega || '').startsWith(monthIso));
+        const prevMonthOrders = baseOrders.filter((o) => String(o.fechaEntrega || '').startsWith(prevMonthIso));
+        const monthCurrent = aggregateOrdersMetrics(monthOrders);
+        const monthPrev = aggregateOrdersMetrics(prevMonthOrders);
+        const monthComparison = {
+          monthIso,
+          prevMonthIso,
+          monthLabel: formatMonthLabelEs(monthIso, false),
+          prevMonthLabel: formatMonthLabelEs(prevMonthIso, false),
+          current: monthCurrent,
+          prev: monthPrev,
+          salesDelta: computePercentChange(monthCurrent.ventasTotalesCLP, monthPrev.ventasTotalesCLP),
+          profitDelta: computePercentChange(monthCurrent.gananciaCLP, monthPrev.gananciaCLP),
+          ticketDelta: computePercentChange(monthCurrent.ticketPromedioCLP, monthPrev.ticketPromedioCLP),
+          marginDelta: computeMarginPointsDelta(
+            monthCurrent.margenPct,
+            monthPrev.margenPct,
+            monthPrev.pedidosCount
+          ),
+        };
+
+        // 3. Serie diaria del mes seleccionado (1..daysInMonth)
+        const daysInMonth = getDaysInYearMonth(monthIso);
+        const ordersByDate = new Map();
+        for (const o of monthOrders) {
+          const dKey = String(o.fechaEntrega || '');
+          if (!ordersByDate.has(dKey)) ordersByDate.set(dKey, []);
+          ordersByDate.get(dKey).push(o);
+        }
+
+        const dailySeries = [];
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateIso = `${monthIso}-${String(day).padStart(2, '0')}`;
+          const m = aggregateOrdersMetrics(ordersByDate.get(dateIso) || []);
+          dailySeries.push({
+            dateIso,
+            dayNum: day,
+            ...m,
+          });
+        }
+        const dailyTableRows = dailySeries.filter((d) => d.pedidosCount > 0).slice().reverse();
+
+        // 4. Serie mensual (últimos 6 meses terminando en monthIso)
+        const monthlySeries = [];
+        for (let offset = -5; offset <= 0; offset++) {
+          const mIso = shiftYearMonth(monthIso, offset);
+          const subset = baseOrders.filter((o) => String(o.fechaEntrega || '').startsWith(mIso));
+          const m = aggregateOrdersMetrics(subset);
+          monthlySeries.push({
+            monthIso: mIso,
+            shortLabel: formatMonthLabelEs(mIso, true),
+            fullLabel: formatMonthLabelEs(mIso, false),
+            ...m,
+          });
+        }
+
+        // 5. Comparación por día de la semana (Lun–Dom) sobre todo el historial filtrado
+        const weekdayBuckets = new Map();
+        WEEKDAY_ORDER.forEach((w) => {
+          weekdayBuckets.set(w.jsDay, {
+            ...w,
+            datesSet: new Set(),
+            pedidosCount: 0,
+            totalVentasCLP: 0,
+            totalGananciaCLP: 0,
+          });
+        });
+
+        for (const o of baseOrders) {
+          const dt = parseIsoToDate(o.fechaEntrega);
+          if (!dt) continue;
+          const bucket = weekdayBuckets.get(dt.getDay());
+          if (!bucket) continue;
+          bucket.datesSet.add(o.fechaEntrega);
+          bucket.pedidosCount += 1;
+          const desp = Math.max(0, Math.round(Number(o.costoDespachoCLP) || 0));
+          const subProd =
+            o.subtotalProductosCLP !== undefined && o.subtotalProductosCLP !== null
+              ? Math.max(0, Math.round(Number(o.subtotalProductosCLP) || 0))
+              : Math.max(0, Math.round((Number(o.totalCLP) || 0) - desp));
+          const costo = Math.max(0, Math.round(Number(o.costoTotalCLP) || 0));
+          bucket.totalVentasCLP += subProd + desp;
+          bucket.totalGananciaCLP += subProd - costo;
+        }
+
+        const weekdaySeries = WEEKDAY_ORDER.map((w) => {
+          const b = weekdayBuckets.get(w.jsDay);
+          const activeDays = b.datesSet.size;
+          const avgVentasCLP = activeDays > 0 ? Math.round(b.totalVentasCLP / activeDays) : 0;
+          const avgGananciaCLP = activeDays > 0 ? Math.round(b.totalGananciaCLP / activeDays) : 0;
+          return {
+            jsDay: w.jsDay,
+            shortLabel: w.shortLabel,
+            fullLabel: w.fullLabel,
+            activeDays,
+            pedidosCount: b.pedidosCount,
+            totalVentasCLP: b.totalVentasCLP,
+            avgVentasCLP,
+            avgGananciaCLP,
+            isBest: false,
+          };
+        });
+        const maxWeekdayAvg = Math.max(0, ...weekdaySeries.map((w) => w.avgVentasCLP));
+        if (maxWeekdayAvg > 0) {
+          weekdaySeries.forEach((w) => {
+            if (w.avgVentasCLP === maxWeekdayAvg) w.isBest = true;
+          });
+        }
+
+        // 6. Rankings de productos (del mes seleccionado)
+        const productMap = new Map();
+        for (const o of monthOrders) {
+          for (const item of Array.isArray(o.items) ? o.items : []) {
+            const nombre = String(item.nombre || item.nombreDetectado || '').trim();
+            if (!nombre) continue;
+            const key = item.productId || `manual:${normalizeForMatch(nombre)}`;
+            const calc = computeItemFinancials(item);
+            if (!productMap.has(key)) {
+              productMap.set(key, {
+                key,
+                nombre,
+                unidades: 0,
+                ventasCLP: 0,
+                costoCLP: 0,
+                gananciaCLP: 0,
+                margenPct: 0,
+              });
+            }
+            const entry = productMap.get(key);
+            entry.unidades += calc.qty;
+            entry.ventasCLP += calc.subtotalCLP;
+            entry.costoCLP += calc.costoSubtotalCLP;
+            entry.gananciaCLP += calc.gananciaSubtotalCLP;
+          }
+        }
+        const allMonthProducts = Array.from(productMap.values()).map((p) => ({
+          ...p,
+          margenPct: p.ventasCLP > 0 ? Math.round((p.gananciaCLP / p.ventasCLP) * 1000) / 10 : 0,
+        }));
+
+        const topProductsByUnits = allMonthProducts
+          .slice()
+          .sort((a, b) => b.unidades - a.unidades || b.ventasCLP - a.ventasCLP)
+          .slice(0, 6);
+
+        const topProductsByProfit = allMonthProducts
+          .slice()
+          .sort((a, b) => b.gananciaCLP - a.gananciaCLP || b.unidades - a.unidades)
+          .slice(0, 6);
+
+        // 7. Desgloses del mes: Retiro vs. Despacho y Estado de cobro
+        const monthTotal = monthOrders.length;
+        const pctOf = (count, total) => (total > 0 ? Math.round((count / total) * 1000) / 10 : 0);
+
+        const retiroCount = monthOrders.filter((o) => o.tipoEntrega !== 'Despacho').length;
+        const despachoCount = monthOrders.filter((o) => o.tipoEntrega === 'Despacho').length;
+        const deliveryBreakdown = {
+          total: monthTotal,
+          retiroCount,
+          retiroPct: pctOf(retiroCount, monthTotal),
+          despachoCount,
+          despachoPct: pctOf(despachoCount, monthTotal),
+        };
+
+        const pagadoCount = monthOrders.filter((o) => o.estadoPago === 'Pagado' || (!o.estadoPago && o.pagado)).length;
+        const abonadoCount = monthOrders.filter((o) => o.estadoPago === 'Abonado').length;
+        const sinPagoCount = Math.max(0, monthTotal - pagadoCount - abonadoCount);
+        const paymentBreakdown = {
+          total: monthTotal,
+          pagadoCount,
+          pagadoPct: pctOf(pagadoCount, monthTotal),
+          abonadoCount,
+          abonadoPct: pctOf(abonadoCount, monthTotal),
+          sinPagoCount,
+          sinPagoPct: pctOf(sinPagoCount, monthTotal),
+          totalCobradoCLP: monthCurrent.abonoCLP,
+          totalSaldoCLP: monthCurrent.saldoPendienteCLP,
+        };
+
+        const monthsWithData = new Set(baseOrders.map((o) => String(o.fechaEntrega || '').slice(0, 7)).filter(Boolean)).size;
+
+        return {
+          monthIso,
+          prevMonthIso,
+          dayIso,
+          prevDayIso,
+          onlyDelivered,
+          totalOrdersInScope: baseOrders.length,
+          monthsWithData,
+          hasEnoughForMonthComparison: monthCurrent.pedidosCount > 0 && monthPrev.pedidosCount > 0,
+          dayComparison,
+          monthComparison,
+          dailySeries,
+          dailyTableRows,
+          monthlySeries,
+          weekdaySeries,
+          topProductsByUnits,
+          topProductsByProfit,
+          deliveryBreakdown,
+          paymentBreakdown,
+        };
+      }
+
+      /**
+       * Genera un historial realista y determinista de 60 días usando productos del catálogo
+       * (o el catálogo de ejemplo) para probar Estadísticas sin alterar precios/costos inventados.
+       */
+      function generateSample60DayOrders(catList = catalog, todayIso = getLocalIsoDate(0)) {
+        const sourceCat =
+          Array.isArray(catList) && catList.length > 0 ? catList : EXAMPLE_CATALOG;
+        const clients = [
+          { nombre: 'Camila Rojas', tel: '+56 9 8765 4321', dir: 'Av. Irarrázaval 2450 depto 804, Ñuñoa' },
+          { nombre: 'Diego Pérez', tel: '+56 9 9123 4567', dir: 'Av. Providencia 1840 depto 1205, Providencia' },
+          { nombre: 'Fran Silva', tel: '+56 9 7412 8890', dir: 'Calle Holanda 325 casa 4, Ñuñoa' },
+          { nombre: 'Matías Valdés', tel: '+56 9 6543 2109', dir: 'Av. Italia 1450 depto 302, Providencia' },
+          { nombre: 'Sofía Méndez', tel: '+56 9 7788 1122', dir: 'Av. Apoquindo 4100 of 12, Las Condes' },
+          { nombre: 'Javiera Soto', tel: '+56 9 8234 5566', dir: 'Av. Manuel Montt 980 depto 405, Providencia' },
+          { nombre: 'Tomás Herrera', tel: '+56 9 9456 7788', dir: 'Av. Bilbao 2150 casa B, Providencia' },
+          { nombre: 'Valentina Muñoz', tel: '+56 9 8111 2233', dir: 'Av. Vicuña Mackenna 1200 depto 901, Ñuñoa' },
+        ];
+        const methods = ['Transferencia', 'Transferencia', 'Efectivo', 'Débito', 'Crédito'];
+        const sampleNotes = ['', '', 'Sin nueces', 'Tocar timbre al llegar', 'Mensaje: Feliz cumple', ''];
+
+        const generated = [];
+        let seq = 1;
+
+        for (let daysAgo = 59; daysAgo >= 0; daysAgo--) {
+          const dateIso = addDaysToIsoDate(todayIso, -daysAgo);
+          const dt = parseIsoToDate(dateIso);
+          const jsDay = dt ? dt.getDay() : 1;
+          // Más pedidos viernes, sábado y domingo; algunos días hábiles sin pedidos para realismo
+          const isWeekendPeak = jsDay === 5 || jsDay === 6 || jsDay === 0;
+          const ordersForDay =
+            daysAgo === 0
+              ? 2
+              : daysAgo === 1
+                ? 2
+                : isWeekendPeak
+                  ? (daysAgo % 3 === 0 ? 3 : 2)
+                  : daysAgo % 3 === 0
+                    ? 0
+                    : 1;
+
+          for (let k = 0; k < ordersForDay; k++) {
+            const seed = daysAgo * 7 + k * 13 + seq;
+            const c = clients[seed % clients.length];
+            const p1 = sourceCat[seed % sourceCat.length];
+            const p2 = sourceCat[(seed + 2) % sourceCat.length];
+            const items = [
+              {
+                productId: p1.id,
+                nombre: p1.nombre,
+                nombreDetectado: p1.nombre,
+                cantidad: (seed % 3) + 1,
+                precioUnitario: p1.precioCLP,
+                costoUnitario: p1.costoCLP,
+              },
+            ];
+            if (p2 && p2.id !== p1.id && seed % 2 === 0) {
+              items.push({
+                productId: p2.id,
+                nombre: p2.nombre,
+                nombreDetectado: p2.nombre,
+                cantidad: (seed % 2) + 1,
+                precioUnitario: p2.precioCLP,
+                costoUnitario: p2.costoCLP,
+              });
+            }
+
+            const isDespacho = seed % 3 !== 0;
+            const costoDespachoCLP = isDespacho ? (seed % 2 === 0 ? 3000 : 2500) : 0;
+            const tempFin = computeOrderFinancials(items, costoDespachoCLP, 0, false);
+
+            let abonoCLP = tempFin.totalCLP;
+            if (daysAgo <= 2 && k === 0) {
+              abonoCLP = Math.round((tempFin.totalCLP * 0.5) / 500) * 500;
+            } else if (daysAgo === 0 && k === 1) {
+              abonoCLP = 0;
+            } else if (daysAgo > 2 && seed % 9 === 0) {
+              abonoCLP = Math.round((tempFin.totalCLP * 0.5) / 500) * 500;
+            }
+
+            const hour = 11 + ((seed * 2) % 9);
+            const mins = seed % 2 === 0 ? '00' : '30';
+
+            generated.push(
+              buildOrderSnapshot({
+                id: `demo_${dateIso}_${seq}`,
+                cliente: c.nombre,
+                telefono: c.tel,
+                fechaEntrega: dateIso,
+                horaEntrega: `${String(hour).padStart(2, '0')}:${mins}`,
+                tipoEntrega: isDespacho ? 'Despacho' : 'Retiro',
+                direccion: isDespacho ? c.dir : '',
+                notas: sampleNotes[seed % sampleNotes.length],
+                costoDespachoCLP,
+                abonoCLP,
+                metodoPago: methods[seed % methods.length],
+                entregado: daysAgo >= 1,
+                items,
+              })
+            );
+            seq += 1;
+          }
+        }
+
+        return generated.reverse();
+      }
+
+      /* ================================================================
          DOM REFERENCES
       ================================================================ */
       const els = {
@@ -4100,12 +5357,14 @@
         navTabPedidos: document.getElementById('navTabPedidos'),
         navTabProduccion: document.getElementById('navTabProduccion'),
         navTabCatalogo: document.getElementById('navTabCatalogo'),
+        navTabEstadisticas: document.getElementById('navTabEstadisticas'),
         navOrdersCount: document.getElementById('navOrdersCount'),
         navProductionCount: document.getElementById('navProductionCount'),
         navCatalogCount: document.getElementById('navCatalogCount'),
         viewPedidos: document.getElementById('viewPedidos'),
         viewProduccion: document.getElementById('viewProduccion'),
         viewCatalogo: document.getElementById('viewCatalogo'),
+        viewEstadisticas: document.getElementById('viewEstadisticas'),
 
         kpiPendingCount: document.getElementById('kpiPendingCount'),
         kpiPendingSub: document.getElementById('kpiPendingSub'),
@@ -4196,6 +5455,35 @@
         catalogTotalLabel: document.getElementById('catalogTotalLabel'),
         catalogList: document.getElementById('catalogList'),
 
+        // Statistics view
+        statsDemoBanner: document.getElementById('statsDemoBanner'),
+        btnExitStatsDemo: document.getElementById('btnExitStatsDemo'),
+        btnStatsScopeAll: document.getElementById('btnStatsScopeAll'),
+        btnStatsScopeDelivered: document.getElementById('btnStatsScopeDelivered'),
+        statsMonthInput: document.getElementById('statsMonthInput'),
+        statsDayInput: document.getElementById('statsDayInput'),
+        btnStatsPreviewDemo: document.getElementById('btnStatsPreviewDemo'),
+        btnStatsLoadSample: document.getElementById('btnStatsLoadSample'),
+        statsLowDataNotice: document.getElementById('statsLowDataNotice'),
+        statsLowDataText: document.getElementById('statsLowDataText'),
+        statsDayCompareSub: document.getElementById('statsDayCompareSub'),
+        statsDayCompareGrid: document.getElementById('statsDayCompareGrid'),
+        statsMonthCompareSub: document.getElementById('statsMonthCompareSub'),
+        statsMonthCompareGrid: document.getElementById('statsMonthCompareGrid'),
+        statsDailyChartDesc: document.getElementById('statsDailyChartDesc'),
+        statsDailyTooltip: document.getElementById('statsDailyTooltip'),
+        statsDailyChartWrap: document.getElementById('statsDailyChartWrap'),
+        statsMonthlyTooltip: document.getElementById('statsMonthlyTooltip'),
+        statsMonthlyChartWrap: document.getElementById('statsMonthlyChartWrap'),
+        statsWeekdayChartDesc: document.getElementById('statsWeekdayChartDesc'),
+        statsWeekdayChartWrap: document.getElementById('statsWeekdayChartWrap'),
+        statsTopUnitsList: document.getElementById('statsTopUnitsList'),
+        statsTopProfitList: document.getElementById('statsTopProfitList'),
+        statsDeliveryBreakdown: document.getElementById('statsDeliveryBreakdown'),
+        statsPaymentBreakdown: document.getElementById('statsPaymentBreakdown'),
+        statsDailyTableDesc: document.getElementById('statsDailyTableDesc'),
+        statsDailyTableWrap: document.getElementById('statsDailyTableWrap'),
+
         // Modals
         editModal: document.getElementById('editModal'),
         editModalTitle: document.getElementById('editModalTitle'),
@@ -4222,6 +5510,7 @@
         const isPedidos = view === 'pedidos';
         const isProduccion = view === 'produccion';
         const isCatalogo = view === 'catalogo';
+        const isEstadisticas = view === 'estadisticas';
 
         els.viewPedidos.hidden = !isPedidos;
         els.viewPedidos.style.display = isPedidos ? 'flex' : 'none';
@@ -4229,6 +5518,8 @@
         els.viewProduccion.style.display = isProduccion ? 'flex' : 'none';
         els.viewCatalogo.hidden = !isCatalogo;
         els.viewCatalogo.style.display = isCatalogo ? 'flex' : 'none';
+        els.viewEstadisticas.hidden = !isEstadisticas;
+        els.viewEstadisticas.style.display = isEstadisticas ? 'flex' : 'none';
 
         els.navTabPedidos.classList.toggle('active', isPedidos);
         els.navTabPedidos.setAttribute('aria-selected', String(isPedidos));
@@ -4236,8 +5527,11 @@
         els.navTabProduccion.setAttribute('aria-selected', String(isProduccion));
         els.navTabCatalogo.classList.toggle('active', isCatalogo);
         els.navTabCatalogo.setAttribute('aria-selected', String(isCatalogo));
+        els.navTabEstadisticas.classList.toggle('active', isEstadisticas);
+        els.navTabEstadisticas.setAttribute('aria-selected', String(isEstadisticas));
 
         if (isProduccion) renderProductionView();
+        if (isEstadisticas) renderStatisticsView();
       }
 
       function showNotice(type, title, htmlMessage) {
@@ -5446,11 +6740,655 @@
         reader.readAsText(file, 'utf-8');
       }
 
+      /* ================================================================
+         ESTADÍSTICAS VIEW (GRÁFICOS SVG/HTML + COMPARACIONES)
+      ================================================================ */
+      function formatCompactCLP(amount) {
+        const n = Math.round(Number(amount) || 0);
+        const abs = Math.abs(n);
+        const sign = n < 0 ? '-' : '';
+        if (abs >= 1000000) {
+          return `${sign}$${(abs / 1000000).toFixed(abs >= 10000000 ? 0 : 1).replace('.', ',')}M`;
+        }
+        if (abs >= 1000) {
+          return `${sign}$${Math.round(abs / 1000)}k`;
+        }
+        return `${sign}$${abs}`;
+      }
+
+      function renderDeltaPillHtml(delta) {
+        if (!delta) return '<span class="delta-pill is-flat">Sin datos previos</span>';
+        const dir = delta.direction || 'flat';
+        const cls = dir === 'up' ? 'is-up' : dir === 'down' ? 'is-down' : 'is-flat';
+        const arrow = dir === 'up' ? '▲' : dir === 'down' ? '▼' : '•';
+        return `<span class="delta-pill ${cls} tabular">${arrow} ${escapeHtml(delta.label || '0%')}</span>`;
+      }
+
+      function updateDailyTooltip(dayEntry) {
+        if (!els.statsDailyTooltip) return;
+        if (!dayEntry) {
+          els.statsDailyTooltip.innerHTML = '<span>Selecciona o pasa el cursor por un día para ver el detalle.</span>';
+          return;
+        }
+        const pedWord = dayEntry.pedidosCount === 1 ? 'pedido' : 'pedidos';
+        els.statsDailyTooltip.innerHTML = `
+          <div>
+            <strong>${escapeHtml(formatHumanDate(dayEntry.dateIso))}</strong>
+            <span style="margin-left:6px;">(${dayEntry.pedidosCount} ${pedWord})</span>
+          </div>
+          <div class="chart-tooltip-metrics tabular">
+            <span>Ventas: <strong>${formatCLP(dayEntry.ventasTotalesCLP)}</strong></span>
+            <span class="chart-tooltip-profit">Ganancia: ${formatCLP(dayEntry.gananciaCLP)}</span>
+            <span>Despacho: <strong>${formatCLP(dayEntry.despachoCLP)}</strong></span>
+          </div>
+        `;
+      }
+
+      function updateMonthlyTooltip(monthEntry) {
+        if (!els.statsMonthlyTooltip) return;
+        if (!monthEntry) {
+          els.statsMonthlyTooltip.innerHTML = '<span>Pasa el cursor o toca un mes para ver el detalle.</span>';
+          return;
+        }
+        const pedWord = monthEntry.pedidosCount === 1 ? 'pedido' : 'pedidos';
+        els.statsMonthlyTooltip.innerHTML = `
+          <div>
+            <strong>${escapeHtml(monthEntry.fullLabel)}</strong>
+            <span style="margin-left:6px;">(${monthEntry.pedidosCount} ${pedWord})</span>
+          </div>
+          <div class="chart-tooltip-metrics tabular">
+            <span>Ventas: <strong>${formatCLP(monthEntry.ventasTotalesCLP)}</strong></span>
+            <span class="chart-tooltip-profit">Ganancia: ${formatCLP(monthEntry.gananciaCLP)}</span>
+            <span>Margen: <strong>${formatMarginPct(monthEntry.margenPct)}</strong></span>
+          </div>
+        `;
+      }
+
+      function renderDailyBarChart(report) {
+        const series = report.dailySeries || [];
+        const maxVal = Math.max(
+          0,
+          ...series.map((d) => Math.max(d.ventasTotalesCLP, d.gananciaCLP, 0))
+        );
+
+        if (maxVal === 0) {
+          els.statsDailyTooltip.innerHTML = `<span>Sin pedidos registrados en <strong>${escapeHtml(report.monthComparison.monthLabel)}</strong>${report.onlyDelivered ? ' (solo entregados)' : ''}.</span>`;
+          els.statsDailyChartWrap.innerHTML = '<div class="stats-empty-inline">Aún no hay ventas registradas para graficar este mes.</div>';
+          return;
+        }
+
+        // Determine active/highlighted day
+        const hasSelectedInSeries = series.some((d) => d.dateIso === statsSelectedDayIso);
+        if (!hasSelectedInSeries) {
+          const sameMonthPicked = series.find((d) => d.dateIso === report.dayIso && d.pedidosCount > 0);
+          const lastActive = series.slice().reverse().find((d) => d.pedidosCount > 0);
+          statsSelectedDayIso = sameMonthPicked
+            ? sameMonthPicked.dateIso
+            : lastActive
+              ? lastActive.dateIso
+              : series[0].dateIso;
+        }
+
+        const svgW = 760;
+        const svgH = 224;
+        const padL = 52;
+        const padR = 12;
+        const padT = 14;
+        const padB = 30;
+        const plotW = svgW - padL - padR;
+        const plotH = svgH - padT - padB;
+        const n = series.length;
+        const step = plotW / Math.max(n, 1);
+        const barW = Math.max(3, Math.min(8, Math.floor((step - 4) / 2)));
+        const gap = Math.max(1, Math.min(2, Math.floor(step * 0.08)));
+
+        const ticks = [0, 0.25, 0.5, 0.75, 1];
+        const gridSvg = ticks
+          .map((t) => {
+            const y = (padT + plotH * (1 - t)).toFixed(1);
+            const val = Math.round(maxVal * t);
+            return `
+              <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1" ${t === 0 ? '' : 'stroke-dasharray="3 3"'} />
+              <text x="${padL - 7}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#64748b" font-family="inherit">${escapeHtml(formatCompactCLP(val))}</text>
+            `;
+          })
+          .join('');
+
+        const barsSvg = series
+          .map((d, idx) => {
+            const x0 = padL + idx * step;
+            const centerX = x0 + step / 2;
+            const totalPairW = barW * 2 + gap;
+            const xSales = centerX - totalPairW / 2;
+            const xProfit = xSales + barW + gap;
+
+            const hSales = d.ventasTotalesCLP > 0 ? Math.max(3, (d.ventasTotalesCLP / maxVal) * plotH) : 0;
+            const hProfit = d.gananciaCLP > 0 ? Math.max(3, (d.gananciaCLP / maxVal) * plotH) : 0;
+            const ySales = padT + plotH - hSales;
+            const yProfit = padT + plotH - hProfit;
+
+            const showLabel = d.dayNum === 1 || d.dayNum === n || d.dayNum % 2 === 1;
+            const isSel = d.dateIso === statsSelectedDayIso;
+            const titleText = `${formatHumanDate(d.dateIso)}: ${d.pedidosCount} ped · Ventas ${formatCLP(d.ventasTotalesCLP)} · Ganancia ${formatCLP(d.gananciaCLP)} · Despacho ${formatCLP(d.despachoCLP)}`;
+
+            return `
+              <g class="bar-group${isSel ? ' is-selected' : ''}" data-day-iso="${d.dateIso}" tabindex="0" role="button" aria-label="${escapeHtml(titleText)}">
+                <title>${escapeHtml(titleText)}</title>
+                <rect class="bar-hit" x="${x0.toFixed(1)}" y="${padT}" width="${step.toFixed(1)}" height="${plotH + 2}" rx="3" />
+                ${hSales > 0 ? `<rect class="bar-sales" x="${xSales.toFixed(1)}" y="${ySales.toFixed(1)}" width="${barW}" height="${hSales.toFixed(1)}" rx="2" />` : ''}
+                ${hProfit > 0 ? `<rect class="bar-profit" x="${xProfit.toFixed(1)}" y="${yProfit.toFixed(1)}" width="${barW}" height="${hProfit.toFixed(1)}" rx="2" />` : ''}
+                ${showLabel ? `<text x="${centerX.toFixed(1)}" y="${svgH - 10}" text-anchor="middle" font-size="9.5" font-weight="${isSel ? '800' : '600'}" fill="${isSel ? '#0f172a' : '#64748b'}" font-family="inherit">${d.dayNum}</text>` : ''}
+              </g>
+            `;
+          })
+          .join('');
+
+        els.statsDailyChartWrap.innerHTML = `
+          <svg class="chart-svg" viewBox="0 0 ${svgW} ${svgH}" style="min-width:560px;" role="img" aria-label="Gráfico de ventas y ganancia por día del mes">
+            ${gridSvg}
+            ${barsSvg}
+          </svg>
+        `;
+
+        const activeDay = series.find((d) => d.dateIso === statsSelectedDayIso) || series[0];
+        updateDailyTooltip(activeDay);
+
+        const groups = els.statsDailyChartWrap.querySelectorAll('.bar-group');
+        const selectDay = (dayIso) => {
+          statsSelectedDayIso = dayIso;
+          const found = series.find((d) => d.dateIso === dayIso);
+          updateDailyTooltip(found);
+          groups.forEach((g) => g.classList.toggle('is-selected', g.dataset.dayIso === dayIso));
+        };
+        groups.forEach((g) => {
+          g.addEventListener('mouseenter', () => selectDay(g.dataset.dayIso));
+          g.addEventListener('click', () => selectDay(g.dataset.dayIso));
+          g.addEventListener('focus', () => selectDay(g.dataset.dayIso));
+        });
+      }
+
+      function renderMonthlyBarChart(report) {
+        const series = report.monthlySeries || [];
+        const maxVal = Math.max(
+          0,
+          ...series.map((m) => Math.max(m.ventasTotalesCLP, m.gananciaCLP, 0))
+        );
+
+        if (maxVal === 0) {
+          els.statsMonthlyTooltip.innerHTML = '<span>Sin ventas registradas en los últimos 6 meses.</span>';
+          els.statsMonthlyChartWrap.innerHTML = '<div class="stats-empty-inline">Cuando registres pedidos, verás aquí la comparación de los últimos 6 meses.</div>';
+          return;
+        }
+
+        if (!series.some((m) => m.monthIso === statsSelectedMonthIso)) {
+          statsSelectedMonthIso = report.monthIso;
+        }
+
+        const svgW = 460;
+        const svgH = 216;
+        const padL = 50;
+        const padR = 12;
+        const padT = 16;
+        const padB = 32;
+        const plotW = svgW - padL - padR;
+        const plotH = svgH - padT - padB;
+        const n = series.length;
+        const step = plotW / Math.max(n, 1);
+        const barW = Math.min(18, Math.floor((step - 14) / 2));
+        const gap = 4;
+
+        const ticks = [0, 0.33, 0.66, 1];
+        const gridSvg = ticks
+          .map((t) => {
+            const y = (padT + plotH * (1 - t)).toFixed(1);
+            const val = Math.round(maxVal * t);
+            return `
+              <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1" ${t === 0 ? '' : 'stroke-dasharray="3 3"'} />
+              <text x="${padL - 6}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#64748b" font-family="inherit">${escapeHtml(formatCompactCLP(val))}</text>
+            `;
+          })
+          .join('');
+
+        const barsSvg = series
+          .map((m, idx) => {
+            const x0 = padL + idx * step;
+            const centerX = x0 + step / 2;
+            const totalPairW = barW * 2 + gap;
+            const xSales = centerX - totalPairW / 2;
+            const xProfit = xSales + barW + gap;
+
+            const hSales = m.ventasTotalesCLP > 0 ? Math.max(4, (m.ventasTotalesCLP / maxVal) * plotH) : 0;
+            const hProfit = m.gananciaCLP > 0 ? Math.max(4, (m.gananciaCLP / maxVal) * plotH) : 0;
+            const ySales = padT + plotH - hSales;
+            const yProfit = padT + plotH - hProfit;
+            const isSel = m.monthIso === statsSelectedMonthIso;
+            const titleText = `${m.fullLabel}: ${m.pedidosCount} ped · Ventas ${formatCLP(m.ventasTotalesCLP)} · Ganancia ${formatCLP(m.gananciaCLP)}`;
+
+            return `
+              <g class="bar-group${isSel ? ' is-selected' : ''}" data-month-iso="${m.monthIso}" tabindex="0" role="button" aria-label="${escapeHtml(titleText)}">
+                <title>${escapeHtml(titleText)}</title>
+                <rect class="bar-hit" x="${(x0 + 2).toFixed(1)}" y="${padT}" width="${(step - 4).toFixed(1)}" height="${plotH + 2}" rx="5" />
+                ${hSales > 0 ? `<rect class="bar-sales" x="${xSales.toFixed(1)}" y="${ySales.toFixed(1)}" width="${barW}" height="${hSales.toFixed(1)}" rx="3" />` : ''}
+                ${hProfit > 0 ? `<rect class="bar-profit" x="${xProfit.toFixed(1)}" y="${yProfit.toFixed(1)}" width="${barW}" height="${hProfit.toFixed(1)}" rx="3" />` : ''}
+                <text x="${centerX.toFixed(1)}" y="${svgH - 11}" text-anchor="middle" font-size="10.5" font-weight="${isSel ? '800' : '600'}" fill="${isSel ? '#0f172a' : '#64748b'}" font-family="inherit">${escapeHtml(m.shortLabel)}</text>
+              </g>
+            `;
+          })
+          .join('');
+
+        els.statsMonthlyChartWrap.innerHTML = `
+          <svg class="chart-svg" viewBox="0 0 ${svgW} ${svgH}" style="min-width:340px;" role="img" aria-label="Gráfico comparativo de ventas y ganancia de los últimos 6 meses">
+            ${gridSvg}
+            ${barsSvg}
+          </svg>
+        `;
+
+        const activeMonth = series.find((m) => m.monthIso === statsSelectedMonthIso) || series[series.length - 1];
+        updateMonthlyTooltip(activeMonth);
+
+        const groups = els.statsMonthlyChartWrap.querySelectorAll('.bar-group');
+        const selectMonth = (mIso) => {
+          statsSelectedMonthIso = mIso;
+          const found = series.find((m) => m.monthIso === mIso);
+          updateMonthlyTooltip(found);
+          groups.forEach((g) => g.classList.toggle('is-selected', g.dataset.monthIso === mIso));
+        };
+        groups.forEach((g) => {
+          g.addEventListener('mouseenter', () => selectMonth(g.dataset.monthIso));
+          g.addEventListener('click', () => selectMonth(g.dataset.monthIso));
+          g.addEventListener('focus', () => selectMonth(g.dataset.monthIso));
+        });
+      }
+
+      function renderWeekdayChart(report) {
+        const series = report.weekdaySeries || [];
+        const maxAvg = Math.max(0, ...series.map((w) => w.avgVentasCLP));
+        if (maxAvg === 0) {
+          els.statsWeekdayChartDesc.textContent = 'Venta promedio en días con pedidos (Lun–Dom).';
+          els.statsWeekdayChartWrap.innerHTML = '<div class="stats-empty-inline">Aún no hay suficientes días con ventas para comparar por día de la semana.</div>';
+          return;
+        }
+
+        const bestDays = series.filter((w) => w.isBest).map((w) => w.fullLabel);
+        els.statsWeekdayChartDesc.textContent =
+          bestDays.length > 0
+            ? `Mejor promedio: ${bestDays.join(', ')} (${formatCLP(maxAvg)} / día con pedidos).`
+            : 'Venta promedio en días con pedidos (Lun–Dom).';
+
+        els.statsWeekdayChartWrap.innerHTML = `
+          <div class="weekday-chart" role="list" aria-label="Promedio de ventas por día de la semana">
+            ${series
+              .map((w) => {
+                const heightPct = w.avgVentasCLP > 0 ? Math.max(8, Math.round((w.avgVentasCLP / maxAvg) * 100)) : 0;
+                return `
+                  <div class="weekday-col${w.isBest ? ' is-best' : ''}" role="listitem" title="${escapeHtml(w.fullLabel)}: promedio ${formatCLP(w.avgVentasCLP)} (${w.pedidosCount} pedidos en ${w.activeDays} días)">
+                    <span class="weekday-val tabular">${w.avgVentasCLP > 0 ? escapeHtml(formatCompactCLP(w.avgVentasCLP)) : '—'}</span>
+                    <div class="weekday-bar-track">
+                      <div class="weekday-bar-fill" style="height:${heightPct}%;"></div>
+                    </div>
+                    <span class="weekday-label">${escapeHtml(w.shortLabel)}</span>
+                    <span class="weekday-sub tabular">${w.pedidosCount} ped.</span>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+      }
+
+      function renderProductRanking(container, list, mode) {
+        if (!list || list.length === 0) {
+          container.innerHTML = '<div class="stats-empty-inline">Sin productos vendidos en el mes seleccionado.</div>';
+          return;
+        }
+        const isProfit = mode === 'profit';
+        const maxVal = Math.max(1, ...list.map((p) => (isProfit ? Math.max(0, p.gananciaCLP) : p.unidades)));
+
+        container.innerHTML = `
+          <div class="ranking-list">
+            ${list
+              .map((p, idx) => {
+                const val = isProfit ? Math.max(0, p.gananciaCLP) : p.unidades;
+                const widthPct = Math.max(6, Math.round((val / maxVal) * 100));
+                const mainMetric = isProfit
+                  ? formatCLP(p.gananciaCLP)
+                  : `${p.unidades} ${p.unidades === 1 ? 'ud.' : 'uds.'}`;
+                const meta = isProfit
+                  ? `${p.unidades} ${p.unidades === 1 ? 'unidad' : 'unidades'} · Ventas ${formatCLP(p.ventasCLP)} · Margen ${formatMarginPct(p.margenPct)}`
+                  : `Ventas ${formatCLP(p.ventasCLP)} · Ganancia ${formatCLP(p.gananciaCLP)} (${formatMarginPct(p.margenPct)})`;
+
+                return `
+                  <div class="ranking-row">
+                    <div class="ranking-top">
+                      <span class="ranking-name">
+                        <span class="ranking-pos tabular">${idx + 1}</span>
+                        <span>${escapeHtml(p.nombre)}</span>
+                      </span>
+                      <span class="ranking-metric${isProfit ? ' is-profit' : ''} tabular">${escapeHtml(mainMetric)}</span>
+                    </div>
+                    <div class="ranking-bar-bg">
+                      <div class="ranking-bar-fill${isProfit ? ' is-profit' : ''}" style="width:${widthPct}%;"></div>
+                    </div>
+                    <span class="ranking-meta tabular">${escapeHtml(meta)}</span>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+      }
+
+      function renderBreakdowns(report) {
+        const del = report.deliveryBreakdown;
+        if (!del || del.total === 0) {
+          els.statsDeliveryBreakdown.innerHTML = '<div class="stats-empty-inline">Sin pedidos en este mes.</div>';
+        } else {
+          els.statsDeliveryBreakdown.innerHTML = `
+            <div class="breakdown-stack-bar" aria-hidden="true">
+              <div class="breakdown-seg navy" style="width:${del.despachoPct}%;"></div>
+              <div class="breakdown-seg emerald" style="width:${del.retiroPct}%;"></div>
+            </div>
+            <div class="breakdown-items">
+              <div class="breakdown-item">
+                <span class="breakdown-label"><span class="breakdown-dot navy"></span>Despacho a domicilio</span>
+                <strong class="tabular">${del.despachoCount} (${formatMarginPct(del.despachoPct)})</strong>
+              </div>
+              <div class="breakdown-item">
+                <span class="breakdown-label"><span class="breakdown-dot emerald"></span>Retiro en local / taller</span>
+                <strong class="tabular">${del.retiroCount} (${formatMarginPct(del.retiroPct)})</strong>
+              </div>
+            </div>
+          `;
+        }
+
+        const pay = report.paymentBreakdown;
+        if (!pay || pay.total === 0) {
+          els.statsPaymentBreakdown.innerHTML = '<div class="stats-empty-inline">Sin pedidos en este mes.</div>';
+        } else {
+          els.statsPaymentBreakdown.innerHTML = `
+            <div class="breakdown-stack-bar" aria-hidden="true">
+              <div class="breakdown-seg emerald" style="width:${pay.pagadoPct}%;"></div>
+              <div class="breakdown-seg amber" style="width:${pay.abonadoPct}%;"></div>
+              <div class="breakdown-seg rose" style="width:${pay.sinPagoPct}%;"></div>
+            </div>
+            <div class="breakdown-items">
+              <div class="breakdown-item">
+                <span class="breakdown-label"><span class="breakdown-dot emerald"></span>Pagado completo</span>
+                <strong class="tabular">${pay.pagadoCount} (${formatMarginPct(pay.pagadoPct)})</strong>
+              </div>
+              <div class="breakdown-item">
+                <span class="breakdown-label"><span class="breakdown-dot amber"></span>Abonado (parcial)</span>
+                <strong class="tabular">${pay.abonadoCount} (${formatMarginPct(pay.abonadoPct)})</strong>
+              </div>
+              <div class="breakdown-item">
+                <span class="breakdown-label"><span class="breakdown-dot rose"></span>Sin pago</span>
+                <strong class="tabular">${pay.sinPagoCount} (${formatMarginPct(pay.sinPagoPct)})</strong>
+              </div>
+            </div>
+            <p class="ranking-meta tabular" style="margin-top:9px;">
+              Cobrado en el mes: <strong>${formatCLP(pay.totalCobradoCLP)}</strong> · Por cobrar: <strong>${formatCLP(pay.totalSaldoCLP)}</strong>
+            </p>
+          `;
+        }
+      }
+
+      function renderDailyHistoryTable(report) {
+        const rows = report.dailyTableRows || [];
+        const mc = report.monthComparison.current;
+        els.statsDailyTableDesc.textContent = `${report.monthComparison.monthLabel} · ${rows.length} ${rows.length === 1 ? 'día con pedidos' : 'días con pedidos'} (despacho excluido de ganancia y margen %).`;
+
+        if (rows.length === 0) {
+          els.statsDailyTableWrap.innerHTML = '<div class="stats-empty-inline">No hay días con pedidos en el mes seleccionado.</div>';
+          return;
+        }
+
+        els.statsDailyTableWrap.innerHTML = `
+          <div class="stats-table-wrap">
+            <table class="stats-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th class="num">Pedidos</th>
+                  <th class="num">Ventas CLP</th>
+                  <th class="num">Costo CLP</th>
+                  <th class="num">Despacho CLP</th>
+                  <th class="num">Ganancia CLP</th>
+                  <th class="num">Margen %</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows
+                  .map(
+                    (r) => `
+                  <tr>
+                    <td><strong>${escapeHtml(formatHumanDate(r.dateIso))}</strong></td>
+                    <td class="num tabular">${r.pedidosCount}</td>
+                    <td class="num tabular">${formatCLP(r.ventasTotalesCLP)}</td>
+                    <td class="num tabular">${formatCLP(r.costoTotalCLP)}</td>
+                    <td class="num tabular">${formatCLP(r.despachoCLP)}</td>
+                    <td class="num tabular profit-cell">${formatCLP(r.gananciaCLP)}</td>
+                    <td class="num tabular">${formatMarginPct(r.margenPct)}</td>
+                  </tr>
+                `
+                  )
+                  .join('')}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Total ${escapeHtml(report.monthComparison.monthLabel)}</td>
+                  <td class="num tabular">${mc.pedidosCount}</td>
+                  <td class="num tabular">${formatCLP(mc.ventasTotalesCLP)}</td>
+                  <td class="num tabular">${formatCLP(mc.costoTotalCLP)}</td>
+                  <td class="num tabular">${formatCLP(mc.despachoCLP)}</td>
+                  <td class="num tabular profit-cell">${formatCLP(mc.gananciaCLP)}</td>
+                  <td class="num tabular">${formatMarginPct(mc.margenPct)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        `;
+      }
+
+      function renderStatisticsView() {
+        const todayIso = getLocalIsoDate(0);
+        if (!statsDayIso) statsDayIso = todayIso;
+        if (!statsMonthIso) statsMonthIso = todayIso.slice(0, 7);
+
+        if (els.statsMonthInput && els.statsMonthInput.value !== statsMonthIso) {
+          els.statsMonthInput.value = statsMonthIso;
+        }
+        if (els.statsDayInput && els.statsDayInput.value !== statsDayIso) {
+          els.statsDayInput.value = statsDayIso;
+        }
+
+        els.btnStatsScopeAll.classList.toggle('active', !statsOnlyDelivered);
+        els.btnStatsScopeAll.setAttribute('aria-pressed', String(!statsOnlyDelivered));
+        els.btnStatsScopeDelivered.classList.toggle('active', statsOnlyDelivered);
+        els.btnStatsScopeDelivered.setAttribute('aria-pressed', String(statsOnlyDelivered));
+
+        els.statsDemoBanner.hidden = !statsDemoMode;
+        els.btnStatsPreviewDemo.textContent = statsDemoMode
+          ? 'Salir de vista demo'
+          : 'Probar vista demo (60 días)';
+
+        const sourceOrders = statsDemoMode ? statsDemoOrders : orders;
+        const report = computeStatisticsReport(sourceOrders, {
+          monthIso: statsMonthIso,
+          dayIso: statsDayIso,
+          onlyDelivered: statsOnlyDelivered,
+        });
+        lastStatsReport = report;
+
+        // Low-data friendly notice
+        const showLowData = !statsDemoMode && !report.hasEnoughForMonthComparison;
+        els.statsLowDataNotice.hidden = !showLowData;
+        if (showLowData) {
+          els.statsLowDataText.textContent =
+            report.totalOrdersInScope === 0
+              ? 'Todavía no tienes pedidos registrados para analizar. Puedes usar "Probar vista demo (60 días)" sin tocar tus datos reales, o cargar un historial de ejemplo de 60 días.'
+              : `Aún faltan pedidos en ${report.monthComparison.prevMonthLabel} o ${report.monthComparison.monthLabel} para comparar meses completos. Puedes probar la vista demo sin modificar tus pedidos reales.`;
+        }
+
+        // 1. Día vs. Día anterior
+        const dc = report.dayComparison;
+        els.statsDayCompareSub.textContent = `${formatHumanDate(dc.dayIso)} vs. ${formatHumanDate(dc.prevDayIso)}`;
+        els.statsDayCompareGrid.innerHTML = `
+          <article class="stats-card">
+            <div class="stats-card-top">
+              <span class="stats-card-label">Vendido el día</span>
+              ${renderDeltaPillHtml(dc.salesDelta)}
+            </div>
+            <span class="stats-card-val tabular">${formatCLP(dc.current.ventasTotalesCLP)}</span>
+            <span class="stats-card-prev tabular">Día anterior: ${formatCLP(dc.prev.ventasTotalesCLP)}${dc.current.despachoCLP > 0 ? ` · Despacho: ${formatCLP(dc.current.despachoCLP)}` : ''}</span>
+          </article>
+
+          <article class="stats-card is-profit">
+            <div class="stats-card-top">
+              <span class="stats-card-label">Ganancia real</span>
+              ${renderDeltaPillHtml(dc.profitDelta)}
+            </div>
+            <span class="stats-card-val tabular">${formatCLP(dc.current.gananciaCLP)}</span>
+            <span class="stats-card-prev tabular">Día anterior: ${formatCLP(dc.prev.gananciaCLP)} · Margen ${formatMarginPct(dc.current.margenPct)}</span>
+          </article>
+
+          <article class="stats-card">
+            <div class="stats-card-top">
+              <span class="stats-card-label">Pedidos del día</span>
+              ${renderDeltaPillHtml(dc.ordersDelta)}
+            </div>
+            <span class="stats-card-val tabular">${dc.current.pedidosCount}</span>
+            <span class="stats-card-prev tabular">Día anterior: ${dc.prev.pedidosCount} ${dc.prev.pedidosCount === 1 ? 'pedido' : 'pedidos'}</span>
+          </article>
+        `;
+
+        // 2. Mes vs. Mes anterior
+        const mc = report.monthComparison;
+        els.statsMonthCompareSub.textContent = `${mc.monthLabel} vs. ${mc.prevMonthLabel}`;
+        els.statsMonthCompareGrid.innerHTML = `
+          <article class="stats-card">
+            <div class="stats-card-top">
+              <span class="stats-card-label">Vendido del mes</span>
+              ${renderDeltaPillHtml(mc.salesDelta)}
+            </div>
+            <span class="stats-card-val tabular">${formatCLP(mc.current.ventasTotalesCLP)}</span>
+            <span class="stats-card-prev tabular">${escapeHtml(mc.prevMonthLabel)}: ${formatCLP(mc.prev.ventasTotalesCLP)} · ${mc.current.pedidosCount} ped.</span>
+          </article>
+
+          <article class="stats-card is-profit">
+            <div class="stats-card-top">
+              <span class="stats-card-label">Ganancia real del mes</span>
+              ${renderDeltaPillHtml(mc.profitDelta)}
+            </div>
+            <span class="stats-card-val tabular">${formatCLP(mc.current.gananciaCLP)}</span>
+            <span class="stats-card-prev tabular">${escapeHtml(mc.prevMonthLabel)}: ${formatCLP(mc.prev.gananciaCLP)} (sin despacho)</span>
+          </article>
+
+          <article class="stats-card">
+            <div class="stats-card-top">
+              <span class="stats-card-label">Ticket promedio</span>
+              ${renderDeltaPillHtml(mc.ticketDelta)}
+            </div>
+            <span class="stats-card-val tabular">${formatCLP(mc.current.ticketPromedioCLP)}</span>
+            <span class="stats-card-prev tabular">${escapeHtml(mc.prevMonthLabel)}: ${formatCLP(mc.prev.ticketPromedioCLP)}</span>
+          </article>
+
+          <article class="stats-card">
+            <div class="stats-card-top">
+              <span class="stats-card-label">Margen % promedio</span>
+              ${renderDeltaPillHtml(mc.marginDelta)}
+            </div>
+            <span class="stats-card-val tabular">${formatMarginPct(mc.current.margenPct)}</span>
+            <span class="stats-card-prev tabular">${escapeHtml(mc.prevMonthLabel)}: ${formatMarginPct(mc.prev.margenPct)}</span>
+          </article>
+        `;
+
+        // 3. Charts
+        els.statsDailyChartDesc.textContent = `${mc.monthLabel} · Toca o pasa el cursor por cada día para ver pedidos, ventas, ganancia real y despacho.`;
+        renderDailyBarChart(report);
+        renderMonthlyBarChart(report);
+        renderWeekdayChart(report);
+
+        // 4. Rankings & Breakdowns
+        renderProductRanking(els.statsTopUnitsList, report.topProductsByUnits, 'units');
+        renderProductRanking(els.statsTopProfitList, report.topProductsByProfit, 'profit');
+        renderBreakdowns(report);
+
+        // 5. Daily History Table
+        renderDailyHistoryTable(report);
+      }
+
+      function toggleStatsDemoPreview() {
+        if (statsDemoMode) {
+          statsDemoMode = false;
+          statsDemoOrders = [];
+          renderStatisticsView();
+          showToast('Volviste a tus datos reales.');
+          return;
+        }
+        const todayIso = getLocalIsoDate(0);
+        statsDemoOrders = generateSample60DayOrders(catalog, todayIso);
+        statsDemoMode = true;
+        statsDayIso = todayIso;
+        statsMonthIso = todayIso.slice(0, 7);
+        statsSelectedDayIso = todayIso;
+        statsSelectedMonthIso = todayIso.slice(0, 7);
+        renderStatisticsView();
+        showToast('Vista previa demo activada (tus datos reales siguen intactos).');
+      }
+
+      function handleLoadSample60DayOrders() {
+        const todayIso = getLocalIsoDate(0);
+        const needsCatalog = catalog.length === 0;
+        const sample = generateSample60DayOrders(needsCatalog ? EXAMPLE_CATALOG : catalog, todayIso);
+        const existingRealCount = orders.filter((o) => !String(o.id || '').startsWith('demo_')).length;
+
+        const msg = existingRealCount > 0
+          ? `¿Agregar ${sample.length} pedidos de ejemplo (últimos 60 días) a tu historial?\n\nTus ${existingRealCount} pedidos reales actuales NO se borrarán.${needsCatalog ? '\nTambién se cargará el catálogo de ejemplo porque tu catálogo está vacío.' : ''}`
+          : `¿Cargar ${sample.length} pedidos de ejemplo (últimos 60 días) en localStorage para probar Estadísticas?${needsCatalog ? '\nTambién se cargará el catálogo de ejemplo para los productos.' : ''}`;
+
+        if (!window.confirm(msg)) return;
+
+        const prevOrders = orders.slice();
+        const prevCatalog = catalog.slice();
+
+        if (needsCatalog) {
+          catalog = EXAMPLE_CATALOG.map((p) => normalizeCatalogProduct(p));
+          saveCatalog();
+        }
+
+        // Keep all real orders untouched; replace only prior demo_ orders to avoid duplicates
+        const nonDemoOrders = orders.filter((o) => !String(o.id || '').startsWith('demo_'));
+        orders = [...nonDemoOrders, ...sample];
+        statsDemoMode = false;
+        statsDemoOrders = [];
+        statsDayIso = todayIso;
+        statsMonthIso = todayIso.slice(0, 7);
+        statsSelectedDayIso = todayIso;
+        statsSelectedMonthIso = todayIso.slice(0, 7);
+
+        saveOrders();
+        renderAll();
+        showToast(
+          `Cargados ${sample.length} pedidos de ejemplo (60 días).`,
+          'Deshacer',
+          () => {
+            orders = prevOrders;
+            catalog = prevCatalog;
+            saveOrders();
+            saveCatalog();
+            renderAll();
+            showToast('Historial de ejemplo revertido.');
+          },
+          6000
+        );
+      }
+
       function renderAll() {
         renderCatalogView();
         renderKPIsAndCounts();
         renderOrdersList();
         renderProductionView();
+        renderStatisticsView();
       }
 
       function deleteOrder(id) {
@@ -5899,6 +7837,42 @@
         els.navTabPedidos.addEventListener('click', () => setActiveView('pedidos'));
         els.navTabProduccion.addEventListener('click', () => setActiveView('produccion'));
         els.navTabCatalogo.addEventListener('click', () => setActiveView('catalogo'));
+        els.navTabEstadisticas.addEventListener('click', () => setActiveView('estadisticas'));
+
+        els.statsMonthInput.addEventListener('change', () => {
+          if (els.statsMonthInput.value) {
+            statsMonthIso = els.statsMonthInput.value;
+            statsSelectedDayIso = '';
+            statsSelectedMonthIso = statsMonthIso;
+            renderStatisticsView();
+          }
+        });
+
+        els.statsDayInput.addEventListener('change', () => {
+          if (els.statsDayInput.value) {
+            statsDayIso = els.statsDayInput.value;
+            if (statsDayIso.startsWith(statsMonthIso)) {
+              statsSelectedDayIso = statsDayIso;
+            }
+            renderStatisticsView();
+          }
+        });
+
+        els.btnStatsScopeAll.addEventListener('click', () => {
+          statsOnlyDelivered = false;
+          renderStatisticsView();
+        });
+
+        els.btnStatsScopeDelivered.addEventListener('click', () => {
+          statsOnlyDelivered = true;
+          renderStatisticsView();
+        });
+
+        els.btnStatsPreviewDemo.addEventListener('click', toggleStatsDemoPreview);
+        els.btnExitStatsDemo.addEventListener('click', () => {
+          if (statsDemoMode) toggleStatsDemoPreview();
+        });
+        els.btnStatsLoadSample.addEventListener('click', handleLoadSample60DayOrders);
 
         document.querySelectorAll('.prod-scope-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
@@ -6066,9 +8040,16 @@
       }
 
       function init() {
-        els.todayLabel.textContent = formatLongDate(getLocalIsoDate(0));
-        prodCustomDate = getLocalIsoDate(0);
+        const todayIso = getLocalIsoDate(0);
+        els.todayLabel.textContent = formatLongDate(todayIso);
+        prodCustomDate = todayIso;
         els.prodCustomDate.value = prodCustomDate;
+        statsDayIso = todayIso;
+        statsMonthIso = todayIso.slice(0, 7);
+        statsSelectedDayIso = todayIso;
+        statsSelectedMonthIso = statsMonthIso;
+        els.statsDayInput.value = statsDayIso;
+        els.statsMonthInput.value = statsMonthIso;
         catalog = loadCatalog();
         orders = loadOrders();
         bindEvents();

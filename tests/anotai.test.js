@@ -125,7 +125,7 @@ function loadFrontendEngine() {
   assert.ok(idx > 0, 'Debe existir la sección DOM REFERENCES');
   const code =
     scriptMatch[1].slice(0, idx) +
-    '\nmodule.exports = { EXAMPLE_CATALOG, parseTextToOrders, hydrateDraftFromCatalog, buildOrderSnapshot, computeOrderFinancials, computeUnitMetrics, matchCatalogProduct, buildWhatsAppSummary, normalizeChileanPhoneForWa, buildOrderWhatsAppConfirmation, buildWhatsAppOrderUrl, buildProductionSummary, buildOrdersCsv, buildBackupPayload, parseBackupPayload, getLocalIsoDate, addDaysToIsoDate, formatHumanDate, parseBulkCatalogText, mergeCatalogProducts, formatCatalogAsText };';
+    '\nmodule.exports = { EXAMPLE_CATALOG, parseTextToOrders, hydrateDraftFromCatalog, buildOrderSnapshot, computeOrderFinancials, computeUnitMetrics, matchCatalogProduct, buildWhatsAppSummary, normalizeChileanPhoneForWa, buildOrderWhatsAppConfirmation, buildWhatsAppOrderUrl, buildProductionSummary, buildOrdersCsv, buildBackupPayload, parseBackupPayload, getLocalIsoDate, addDaysToIsoDate, formatHumanDate, parseBulkCatalogText, mergeCatalogProducts, formatCatalogAsText, shiftYearMonth, computePercentChange, computeMarginPointsDelta, aggregateOrdersMetrics, computeStatisticsReport, generateSample60DayOrders };';
   const sandbox = {
     module: { exports: {} },
     console,
@@ -911,6 +911,199 @@ test('Fechas fijas — "mañana" toma la fecha del mensaje y le suma 1 día qued
   assert.match(prompt, /USA LA FECHA DE ESE MENSAJE como fecha base/i);
   assert.match(prompt, /fecha del mensaje \+ 1 d[ií]a/i);
 });
+
+/* ============================================================================
+   5. ESTADÍSTICAS DETERMINISTAS (DIARIO, MENSUAL, VARIACIONES %, TOP PRODUCTOS)
+============================================================================ */
+test('Estadísticas — computePercentChange y computeMarginPointsDelta manejan división por cero sin NaN/Infinity', () => {
+  const engine = loadFrontendEngine();
+
+  // Período anterior = 0 y actual > 0 -> "Nuevo" (sin Infinity)
+  const fromZeroUp = engine.computePercentChange(25000, 0);
+  assert.equal(fromZeroUp.pct, null);
+  assert.equal(fromZeroUp.label, 'Nuevo');
+  assert.equal(fromZeroUp.direction, 'up');
+
+  // Ambos en 0 -> "Sin datos previos" (sin NaN)
+  const bothZero = engine.computePercentChange(0, 0);
+  assert.equal(bothZero.pct, null);
+  assert.equal(bothZero.label, 'Sin datos previos');
+  assert.equal(bothZero.direction, 'flat');
+
+  // Variación positiva exacta: 15000 vs 10000 = +50%
+  const up = engine.computePercentChange(15000, 10000);
+  assert.equal(up.pct, 50);
+  assert.equal(up.direction, 'up');
+  assert.match(up.label, /^\+50%$/);
+
+  // Variación negativa exacta: 7500 vs 10000 = -25%
+  const down = engine.computePercentChange(7500, 10000);
+  assert.equal(down.pct, -25);
+  assert.equal(down.direction, 'down');
+  assert.match(down.label, /^-25%$/);
+
+  // Margen pp sin pedidos previos -> "Nuevo" / "Sin datos previos"
+  const marginNew = engine.computeMarginPointsDelta(55.4, 0, 0);
+  assert.equal(marginNew.label, 'Nuevo');
+  assert.equal(marginNew.direction, 'up');
+
+  const marginEmpty = engine.computeMarginPointsDelta(0, 0, 0);
+  assert.equal(marginEmpty.label, 'Sin datos previos');
+  assert.equal(marginEmpty.direction, 'flat');
+
+  const marginUp = engine.computeMarginPointsDelta(60.5, 55.0, 4);
+  assert.equal(marginUp.diff, 5.5);
+  assert.equal(marginUp.direction, 'up');
+});
+
+test('Estadísticas — agregación diaria, mensual, ticket promedio, exclusión de despacho, filtro entregados y top productos', () => {
+  const engine = loadFrontendEngine();
+
+  const torta = { productId: 'cat_torta', nombre: 'Torta tres leches', cantidad: 1, precioUnitario: 26000, costoUnitario: 11500 }; // gan 14.500
+  const empanada6 = { productId: 'cat_emp', nombre: 'Empanada de pino', cantidad: 6, precioUnitario: 2400, costoUnitario: 1050 }; // sub 14.400, costo 6.300, gan 8.100
+  const brownie2 = { productId: 'cat_brownie', nombre: 'Caja de 6 brownies', cantidad: 2, precioUnitario: 8500, costoUnitario: 3400 }; // sub 17.000, costo 6.800, gan 10.200
+
+  const testOrders = [
+    // Mes anterior (2026-11): 1 pedido entregado
+    engine.buildOrderSnapshot({
+      id: 'ord_nov_1',
+      cliente: 'Ana Noviembre',
+      fechaEntrega: '2026-11-15',
+      tipoEntrega: 'Retiro',
+      costoDespachoCLP: 0,
+      abonoCLP: 26000,
+      entregado: true,
+      items: [torta], // sub 26.000, costo 11.500, gan 14.500, margen 55.8%
+    }),
+    // Día anterior (2026-12-21): 1 pedido entregado con despacho $3.000
+    engine.buildOrderSnapshot({
+      id: 'ord_dec_21',
+      cliente: 'Luis Ayer',
+      fechaEntrega: '2026-12-21',
+      tipoEntrega: 'Despacho',
+      direccion: 'Av. Italia 1450 depto 302',
+      costoDespachoCLP: 3000,
+      abonoCLP: 20000,
+      entregado: true,
+      items: [brownie2], // sub 17.000, desp 3.000 -> total 20.000 | costo 6.800 | gan 10.200 (NO incluye despacho)
+    }),
+    // Día seleccionado (2026-12-22): 2 pedidos (1 entregado + 1 pendiente con abono parcial)
+    engine.buildOrderSnapshot({
+      id: 'ord_dec_22_a',
+      cliente: 'Camila Hoy',
+      fechaEntrega: '2026-12-22',
+      tipoEntrega: 'Despacho',
+      direccion: 'Av. Irarrázaval 2450',
+      costoDespachoCLP: 4000,
+      abonoCLP: 15000, // Abonado parcial
+      entregado: true,
+      items: [torta], // sub 26.000, desp 4.000 -> total 30.000 | costo 11.500 | gan 14.500
+    }),
+    engine.buildOrderSnapshot({
+      id: 'ord_dec_22_b',
+      cliente: 'Matías Hoy',
+      fechaEntrega: '2026-12-22',
+      tipoEntrega: 'Retiro',
+      costoDespachoCLP: 0,
+      abonoCLP: 0, // Sin pago
+      entregado: false,
+      items: [empanada6], // sub 14.400, costo 6.300 | gan 8.100
+    }),
+  ];
+
+  // Reporte: Todos los pedidos
+  const reportAll = engine.computeStatisticsReport(testOrders, {
+    monthIso: '2026-12',
+    dayIso: '2026-12-22',
+    onlyDelivered: false,
+  });
+
+  assert.equal(reportAll.hasEnoughForMonthComparison, true);
+  assert.equal(reportAll.dailySeries.length, 31); // Diciembre tiene 31 días
+  assert.equal(reportAll.monthlySeries.length, 6); // Últimos 6 meses
+  assert.equal(reportAll.monthlySeries[5].monthIso, '2026-12');
+  assert.equal(reportAll.monthlySeries[4].monthIso, '2026-11');
+
+  // Día 2026-12-22 vs 2026-12-21
+  // Hoy: ventas = 30.000 + 14.400 = 44.400 | despacho = 4.000 | subProd = 40.400 | costo = 17.800 | gan = 22.600
+  assert.equal(reportAll.dayComparison.current.pedidosCount, 2);
+  assert.equal(reportAll.dayComparison.current.ventasTotalesCLP, 44400);
+  assert.equal(reportAll.dayComparison.current.despachoCLP, 4000);
+  assert.equal(reportAll.dayComparison.current.gananciaCLP, 22600);
+  // Ayer: ventas = 20.000 | gan = 10.200 -> salesDelta = (44400-20000)/20000 = +122%
+  assert.equal(reportAll.dayComparison.prev.ventasTotalesCLP, 20000);
+  assert.equal(reportAll.dayComparison.salesDelta.pct, 122);
+  assert.equal(reportAll.dayComparison.ordersDelta.pct, 100);
+
+  // Mes 2026-12 vs 2026-11
+  // Dic: 3 pedidos | ventasTotales = 20.000 + 30.000 + 14.400 = 64.400 | subProd = 57.400 | desp = 7.000 | costo = 24.600 | gan = 32.800
+  // Ticket promedio = round(64400 / 3) = 21.467
+  // Margen % real (sin despacho) = round((32800 / 57400) * 1000) / 10 = 57.1%
+  assert.equal(reportAll.monthComparison.current.pedidosCount, 3);
+  assert.equal(reportAll.monthComparison.current.ventasTotalesCLP, 64400);
+  assert.equal(reportAll.monthComparison.current.despachoCLP, 7000);
+  assert.equal(reportAll.monthComparison.current.gananciaCLP, 32800);
+  assert.equal(reportAll.monthComparison.current.ticketPromedioCLP, 21467);
+  assert.equal(reportAll.monthComparison.current.margenPct, 57.1);
+  // Nov: ventas = 26.000, gan = 14.500, ticket = 26.000
+  assert.equal(reportAll.monthComparison.prev.ventasTotalesCLP, 26000);
+  assert.equal(reportAll.monthComparison.ticketDelta.direction, 'down');
+
+  // Top productos del mes:
+  // Por unidades: Empanada de pino (6 uds) #1, Caja de 6 brownies (2 uds) #2, Torta (1 ud) #3
+  assert.equal(reportAll.topProductsByUnits[0].nombre, 'Empanada de pino');
+  assert.equal(reportAll.topProductsByUnits[0].unidades, 6);
+  // Por ganancia: Torta tres leches ($14.500) #1, Caja de 6 brownies ($10.200) #2, Empanada ($8.100) #3
+  assert.equal(reportAll.topProductsByProfit[0].nombre, 'Torta tres leches');
+  assert.equal(reportAll.topProductsByProfit[0].gananciaCLP, 14500);
+
+  // Desgloses del mes
+  assert.equal(reportAll.deliveryBreakdown.despachoCount, 2);
+  assert.equal(reportAll.deliveryBreakdown.retiroCount, 1);
+  assert.equal(reportAll.paymentBreakdown.pagadoCount, 1);
+  assert.equal(reportAll.paymentBreakdown.abonadoCount, 1);
+  assert.equal(reportAll.paymentBreakdown.sinPagoCount, 1);
+
+  // Historial diario solo incluye los 2 días con pedidos (22 y 21)
+  assert.equal(reportAll.dailyTableRows.length, 2);
+  assert.equal(reportAll.dailyTableRows[0].dateIso, '2026-12-22');
+
+  // Filtro "Solo entregados" excluye ord_dec_22_b (entregado: false)
+  const reportDelivered = engine.computeStatisticsReport(testOrders, {
+    monthIso: '2026-12',
+    dayIso: '2026-12-22',
+    onlyDelivered: true,
+  });
+  assert.equal(reportDelivered.dayComparison.current.pedidosCount, 1);
+  assert.equal(reportDelivered.dayComparison.current.ventasTotalesCLP, 30000);
+  assert.equal(reportDelivered.monthComparison.current.pedidosCount, 2);
+  assert.equal(reportDelivered.monthComparison.current.ventasTotalesCLP, 50000);
+  assert.equal(reportDelivered.monthComparison.current.ticketPromedioCLP, 25000);
+});
+
+test('Estadísticas — generador de historial de ejemplo (60 días) cubre varios meses y produce reporte libre de NaN', () => {
+  const engine = loadFrontendEngine();
+  const sample = engine.generateSample60DayOrders(engine.EXAMPLE_CATALOG, '2026-12-22');
+  assert.ok(sample.length >= 40, `Debe generar historial rico de 60 días (obtenido: ${sample.length})`);
+
+  const report = engine.computeStatisticsReport(sample, {
+    monthIso: '2026-12',
+    dayIso: '2026-12-22',
+    onlyDelivered: false,
+  });
+
+  assert.equal(report.hasEnoughForMonthComparison, true);
+  assert.ok(report.monthsWithData >= 2, 'Debe abarcar al menos 2 meses distintos');
+  assert.ok(report.topProductsByUnits.length > 0);
+  assert.ok(report.topProductsByProfit.length > 0);
+  assert.equal(report.weekdaySeries.length, 7);
+  assert.ok(report.weekdaySeries.some((w) => w.isBest), 'Debe destacar el mejor día de la semana');
+
+  // Confirmar que ningún valor serializado contiene NaN ni Infinity
+  const serialized = JSON.stringify(report);
+  assert.doesNotMatch(serialized, /NaN|Infinity/);
+});
+
 
 
 
