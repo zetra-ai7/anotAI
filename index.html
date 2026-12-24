@@ -3027,6 +3027,272 @@
         width: min(92vw, 400px);
       }
     }
+    /* ================= THREAD SYNTHESIS, REPORTED PAYMENT, FALTANTES & UPDATE DIFF ================= */
+    .input-detect-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .input-mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--bg-inset);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .input-mode-pill.is-thread {
+      background: var(--emerald-soft);
+      color: var(--emerald-ink);
+      border-color: var(--emerald-border);
+    }
+
+    .synthesis-accordion {
+      background: var(--bg-surface);
+      border: 1px solid var(--emerald-border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .synthesis-accordion summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      background: var(--emerald-soft);
+      color: var(--navy);
+      font-size: 0.84rem;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .synthesis-accordion summary::-webkit-details-marker { display: none; }
+
+    .synthesis-accordion summary .synth-chevron {
+      width: 16px;
+      height: 16px;
+      color: var(--emerald-ink);
+      transition: transform 0.16s ease;
+      flex-shrink: 0;
+    }
+
+    .synthesis-accordion[open] summary .synth-chevron {
+      transform: rotate(180deg);
+    }
+
+    .synthesis-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--ink-secondary);
+      border-top: 1px solid var(--emerald-border);
+    }
+
+    .synthesis-resumen {
+      margin: 0;
+      color: var(--navy);
+      font-weight: 600;
+    }
+
+    .synthesis-list-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .synthesis-list-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    .synthesis-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .synth-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+
+    .synth-tag.is-fix {
+      background: var(--emerald-soft);
+      color: var(--emerald-ink);
+      border: 1px solid var(--emerald-border);
+    }
+
+    .synth-tag.is-noise {
+      background: var(--bg-inset);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .reported-pay-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      font-size: 0.79rem;
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .reported-pay-banner strong { color: #92400e; }
+
+    .missing-badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-missing {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      font-size: 0.71rem;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    .action-pill.ask-missing {
+      background: #fffbeb;
+      color: #92400e;
+      border-color: #fcd34d;
+      text-decoration: none;
+    }
+
+    .action-pill.ask-missing:hover {
+      background: #fef3c7;
+    }
+
+    .action-pill.update-msg {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+
+    .action-pill.update-msg:hover {
+      background: #dbeafe;
+    }
+
+    .update-order-summary {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.81rem;
+      color: var(--ink-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .update-order-summary strong { color: var(--navy); }
+
+    .update-diff-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: #f8fafc;
+      border: 1px solid var(--emerald-border);
+    }
+
+    .update-diff-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .update-diff-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .update-diff-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+    }
+
+    .update-diff-label {
+      font-size: 0.71rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--ink-muted);
+    }
+
+    .update-diff-vals {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .update-diff-before {
+      color: var(--ink-muted);
+      text-decoration: line-through;
+    }
+
+    .update-diff-arrow {
+      color: var(--emerald-ink);
+      font-weight: 800;
+    }
+
+    .update-diff-after {
+      color: var(--navy);
+      font-weight: 700;
+    }
+
+    .update-diff-after.is-profit {
+      color: var(--emerald-ink);
+    }
   </style>
 </head>
 <body>
@@ -3328,32 +3594,46 @@
           <section class="panel" aria-labelledby="captureTitle">
             <div class="panel-header">
               <div>
-                <h2 id="captureTitle" class="panel-title">Ingresar pedidos desde WhatsApp o DM</h2>
-                <p class="panel-desc">Pega mensajes, dicta en español chileno o sube una nota de voz. Los precios y ganancias salen siempre de tu Catálogo.</p>
+                <h2 id="captureTitle" class="panel-title">Pega un mensaje o la conversación completa de WhatsApp</h2>
+                <p class="panel-desc">Detectamos automáticamente si es un mensaje directo o un hilo largo (5–20 mensajes con cambios y ruido). Los precios salen siempre de tu Catálogo.</p>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="btnLoadThreadExample" type="button" class="btn btn-emerald btn-sm">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  Probar con hilo real
+                </button>
                 <button id="btnLoadExample" type="button" class="btn btn-soft btn-sm">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
                   </svg>
-                  Probar con ejemplo
+                  Ejemplo corto
+                </button>
+                <button id="btnCopyOrderTemplate" type="button" class="btn btn-secondary btn-sm" title="Copia una plantilla breve para enviar a clientes nuevos por WhatsApp">
+                  Copiar plantilla de pedido
                 </button>
                 <button id="btnNewManualFromCapture" type="button" class="btn btn-secondary btn-sm">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="12" y1="5" x2="12" y2="19"/>
                     <line x1="5" y1="12" x2="19" y2="12"/>
                   </svg>
-                  Pedido manual
+                  Manual
                 </button>
               </div>
             </div>
 
             <div class="panel-body">
-              <label for="orderInput" class="sr-only">Pega o dicta aquí los mensajes de pedidos</label>
+              <div class="input-detect-row">
+                <span id="inputDetectBadge" class="input-mode-pill">
+                  Cuadro inteligente: pega 1 mensaje o un chat completo de WhatsApp
+                </span>
+              </div>
+              <label for="orderInput" class="sr-only">Pega un mensaje o la conversación completa de WhatsApp</label>
               <textarea
                 id="orderInput"
                 class="capture-textarea"
-                placeholder="Ej: Hola! Soy Camila Rojas (+56 9 8765 4321), quiero 1 torta tres leches y 2 cajitas brownie para mañana a las 18:30. Despacho a Av. Irarrázaval 2450 depto 804, Ñuñoa. Ya transferí!"
+                placeholder="Pega un mensaje suelto o copia toda la conversación de WhatsApp (vendedor + cliente, cambios de cantidad, dirección y abonos)..."
               ></textarea>
 
               <div class="capture-actions">
@@ -3430,6 +3710,16 @@
                 <button id="btnSaveAllDrafts" type="button" class="btn btn-emerald btn-sm">Guardar pedidos</button>
               </div>
             </div>
+
+            <details id="stagingSynthesisAccordion" class="synthesis-accordion" hidden>
+              <summary>
+                <span id="stagingSynthesisSummaryTitle">Ver lo que la IA limpió del chat</span>
+                <svg class="synth-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </summary>
+              <div id="stagingSynthesisBody" class="synthesis-body"></div>
+            </details>
 
             <div id="stagingTranscript" class="staging-transcript" hidden></div>
             <div id="stagingList" class="staging-list"></div>
@@ -3964,6 +4254,26 @@
                 </div>
               </div>
             </section>
+
+            <!-- Plantilla de pedido para clientes por WhatsApp -->
+            <section class="panel" aria-labelledby="settingsTemplateTitle">
+              <div class="panel-header">
+                <div>
+                  <h2 id="settingsTemplateTitle" class="panel-title">Plantilla de pedido para WhatsApp</h2>
+                  <p class="panel-desc">Respuesta rápida para enviar a clientes nuevos y recibir pedidos completos al primer mensaje.</p>
+                </div>
+              </div>
+              <div class="panel-body" style="display:flex; flex-direction:column; gap:12px;">
+                <p style="margin:0; font-size:0.82rem; color:var(--ink-secondary);">
+                  Incluye campos de nombre, producto/cantidad, fecha/hora, retiro o dirección, notas y pago (nunca costos ni ganancias).
+                </p>
+                <div class="settings-card-actions">
+                  <button id="btnSettingsCopyTemplate" type="button" class="btn btn-emerald btn-sm">
+                    Copiar plantilla de pedido
+                  </button>
+                </div>
+              </div>
+            </section>
           </div>
         </div>
 
@@ -4097,6 +4407,56 @@
     </div>
   </div>
 
+  <!-- Update Existing Order With Message Slide-Over Drawer (Antes -> Después) -->
+  <div id="updateMsgModal" class="modal-backdrop is-drawer" hidden role="dialog" aria-modal="true" aria-labelledby="updateMsgModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="updateMsgModalTitle">Actualizar pedido con mensaje</h3>
+        <button id="btnCloseUpdateMsgModal" type="button" class="btn btn-soft btn-icon-only" aria-label="Cerrar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="updateMsgOrderSummary" class="update-order-summary"></div>
+        <div class="field">
+          <label for="updateMsgInput">Pega el mensaje nuevo del cliente</label>
+          <textarea
+            id="updateMsgInput"
+            class="textarea"
+            rows="4"
+            style="min-height:96px;"
+            placeholder='Ej: "Av. Italia 1450 depto 302", "agrega 2 cajitas de alfajores", "cambia la hora a las 19:30" o "ya te transferí 15 lucas"'
+          ></textarea>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+          <button id="btnAnalyzeOrderUpdate" type="button" class="btn btn-primary btn-sm">
+            Analizar cambios
+          </button>
+        </div>
+        <div id="updateMsgNotice" class="notice info" hidden>
+          <div class="notice-content">
+            <p id="updateMsgNoticeText" class="notice-text"></p>
+          </div>
+        </div>
+        <div id="updateMsgDiffWrap" class="update-diff-wrap" hidden>
+          <div class="update-diff-head">
+            <span>Vista previa de cambios (Antes → Después)</span>
+            <span id="updateMsgEngineBadge" class="engine-badge" hidden></span>
+          </div>
+          <p id="updateMsgSynthesisNote" style="margin:0; font-size:0.78rem; color:var(--ink-secondary);" hidden></p>
+          <div id="updateMsgDiffList" class="update-diff-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCancelUpdateMsg" type="button" class="btn btn-secondary btn-sm">Cancelar</button>
+        <button id="btnApplyOrderUpdate" type="button" class="btn btn-emerald btn-sm" disabled>Aplicar cambios</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Host (bottom-right on desktop, safely above bottom nav on mobile) -->
   <div id="toastHost" class="toast-host" aria-live="polite"></div>
 
@@ -4186,6 +4546,9 @@
       let isDictating = false;
       let dictationBaseText = '';
       let confirmModalCallback = null;
+      let lastStagingSynthesis = null;
+      let updatingOrderId = null;
+      let pendingUpdatedOrder = null;
 
       /* ================================================================
          DATE, CURRENCY & FINANCIAL CALCULATIONS (100% DETERMINISTIC)
@@ -4391,6 +4754,64 @@
        * o por el parser local en un borrador editable cruzado contra el Catálogo.
        * Regla central: NUNCA toma precios ni costos del mensaje, SOLO del Catálogo.
        */
+      const FALTANTE_LABELS = {
+        direccion: 'Falta dirección',
+        hora: 'Falta hora',
+        fecha: 'Falta fecha',
+        telefono: 'Falta teléfono',
+        cliente: 'Falta nombre',
+        abono: 'Falta abono',
+        confirmar_producto: 'Confirmar producto',
+      };
+
+      function computeOrderMissingFields(orderOrDraft, isSavedOrder = false) {
+        const set = new Set();
+        const rawList = Array.isArray(orderOrDraft && orderOrDraft.faltantes) ? orderOrDraft.faltantes : [];
+        rawList.forEach((f) => {
+          const k = String(f || '').trim().toLowerCase();
+          if (FALTANTE_LABELS[k]) set.add(k);
+        });
+
+        const cliente = String((orderOrDraft && orderOrDraft.cliente) || '').trim();
+        const telefono = String((orderOrDraft && orderOrDraft.telefono) || '').trim();
+        const fecha = String((orderOrDraft && orderOrDraft.fechaEntrega) || '').trim();
+        const hora = String((orderOrDraft && orderOrDraft.horaEntrega) || '').trim();
+        const tipo = String((orderOrDraft && orderOrDraft.tipoEntrega) || '').trim();
+        const direccion = String((orderOrDraft && orderOrDraft.direccion) || '').trim();
+        const items = Array.isArray(orderOrDraft && orderOrDraft.items) ? orderOrDraft.items : [];
+
+        if (!cliente || /^cliente\s+sin\s+nombre$/i.test(cliente)) set.add('cliente');
+        else set.delete('cliente');
+
+        if (!fecha) set.add('fecha');
+        else set.delete('fecha');
+
+        if (!hora) set.add('hora');
+        else set.delete('hora');
+
+        if (tipo === 'Despacho' && !direccion) set.add('direccion');
+        else if (tipo === 'Retiro' || direccion) set.delete('direccion');
+
+        if (!telefono) {
+          // Solo marca falta teléfono si es explícito o si es despacho sin contacto
+          if (tipo === 'Despacho') set.add('telefono');
+        } else {
+          set.delete('telefono');
+        }
+
+        if (items.some((it) => it && !it.productId)) {
+          set.add('confirmar_producto');
+        } else {
+          set.delete('confirmar_producto');
+        }
+
+        if (isSavedOrder && orderOrDraft && orderOrDraft.estadoPago === 'Pagado') {
+          set.delete('abono');
+        }
+
+        return Array.from(set);
+      }
+
       function hydrateDraftFromCatalog(raw, catList = catalog) {
         const rawItems = Array.isArray(raw && raw.items) ? raw.items : [];
         const items = rawItems
@@ -4457,20 +4878,28 @@
 
         const costoDespachoCLP = Math.max(0, Math.round(Number((raw && raw.costoDespachoCLP) || 0)));
 
-        let pagado = null;
-        if (raw && raw.pagado === true) pagado = true;
-        else if (raw && raw.pagado === false) pagado = false;
+        // Pago / abono reportado por el cliente: NUNCA se asume como pagado confirmado automático
+        let abonoReportadoCLP = null;
+        if (raw && raw.abonoReportadoCLP !== null && raw.abonoReportadoCLP !== undefined && raw.abonoReportadoCLP !== '') {
+          const parsedRep = Math.round(Number(raw.abonoReportadoCLP));
+          if (Number.isFinite(parsedRep) && parsedRep > 0) abonoReportadoCLP = parsedRep;
+        }
+        const pagoReportado = Boolean(
+          (raw && raw.pagoReportado === true) ||
+            (raw && raw.pagado === true) ||
+            (abonoReportadoCLP !== null && abonoReportadoCLP > 0)
+        );
 
-        const hasExplicitAbono =
+        const hasExplicitSellerAbono =
           raw && raw.abonoCLP !== undefined && raw.abonoCLP !== null && raw.abonoCLP !== '';
         const previewFin = computeOrderFinancials(
           items,
           costoDespachoCLP,
-          hasExplicitAbono ? raw.abonoCLP : null,
-          pagado === true
+          hasExplicitSellerAbono ? raw.abonoCLP : 0,
+          false
         );
 
-        return {
+        const draftObj = {
           cliente,
           telefono,
           fechaEntrega: /^\d{4}-\d{2}-\d{2}$/.test(String((raw && raw.fechaEntrega) || ''))
@@ -4482,10 +4911,15 @@
           notas,
           costoDespachoCLP,
           abonoCLP: previewFin.abonoCLP,
+          abonoReportadoCLP,
+          pagoReportado,
           metodoPago,
-          pagado,
+          pagado: previewFin.pagado,
+          faltantes: Array.isArray(raw && raw.faltantes) ? raw.faltantes.slice() : [],
           items,
         };
+        draftObj.faltantes = computeOrderMissingFields(draftObj, false);
+        return draftObj;
       }
 
       /**
@@ -4535,7 +4969,18 @@
           draft.pagado === true
         );
 
-        return {
+        let abonoReportadoCLP = null;
+        if (draft.abonoReportadoCLP !== null && draft.abonoReportadoCLP !== undefined && draft.abonoReportadoCLP !== '') {
+          const parsedRep = Math.round(Number(draft.abonoReportadoCLP));
+          if (Number.isFinite(parsedRep) && parsedRep > 0) abonoReportadoCLP = parsedRep;
+        }
+        // Si el vendedor ya confirmó el pago completo o confirmó al menos el monto reportado, limpia el aviso pendiente
+        const isReportedCleared =
+          financials.estadoPago === 'Pagado' ||
+          (abonoReportadoCLP !== null && financials.abonoCLP >= abonoReportadoCLP);
+        const pagoReportado = !isReportedCleared && Boolean(draft.pagoReportado || abonoReportadoCLP);
+
+        const snap = {
           id: (existingOrder && existingOrder.id) || draft.id || uid('ord'),
           cliente: String(draft.cliente || '').trim() || 'Cliente sin nombre',
           telefono: String(draft.telefono || '').trim().slice(0, 32),
@@ -4560,9 +5005,14 @@
           saldoPendienteCLP: financials.saldoPendienteCLP,
           estadoPago: financials.estadoPago,
           pagado: financials.pagado,
+          pagoReportado,
+          abonoReportadoCLP: pagoReportado ? abonoReportadoCLP : null,
+          faltantes: Array.isArray(draft.faltantes) ? draft.faltantes.slice() : [],
           entregado: existingOrder ? Boolean(existingOrder.entregado) : Boolean(draft.entregado),
           createdAt: (existingOrder && existingOrder.createdAt) || draft.createdAt || new Date().toISOString(),
         };
+        snap.faltantes = computeOrderMissingFields(snap, true);
+        return snap;
       }
 
       function loadCatalog() {
@@ -5045,9 +5495,9 @@
         }
 
         const dateRules = [
-          { re: /\b(?:(?:para|pa)\s+)?pasado\s+ma[ñn]ana\b/i, parse: () => addDaysToIsoDate(refIso, 2) },
-          { re: /\b(?:(?:para|pa)\s+)?ma[ñn]ana\b/i, parse: () => addDaysToIsoDate(refIso, 1) },
-          { re: /\b(?:(?:para|pa)\s+)?(?:hoy|al\s+tiro|ahora\s+mismo|para\s+ahora)\b/i, parse: () => addDaysToIsoDate(refIso, 0) },
+          { re: /\b(?:(?:para|pa'?)\s+)?pasado\s+ma[ñn]ana\b/i, parse: () => addDaysToIsoDate(refIso, 2) },
+          { re: /\b(?:(?:para|pa'?)\s+)?ma[ñn]ana\b/i, parse: () => addDaysToIsoDate(refIso, 1) },
+          { re: /\b(?:(?:para|pa'?)\s+)?(?:hoy|al\s+tiro|ahora\s+mismo|para\s+ahora)\b/i, parse: () => addDaysToIsoDate(refIso, 0) },
           { re: /\b(?:(?:para|pa)\s+el\s+|pal\s+|fecha\s*:\s*)?(20\d{2}-\d{2}-\d{2})\b/i, parse: (m) => m[1] },
           {
             re: /\b(?:(?:para|pa)\s+el\s+|pal\s+|el\s+)?(\d{1,2})\s+(?:(?:de|d)\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|ene|feb|mar|abr|may|jun|jul|ago|sept|sep|oct|nov|dic)\b/i,
@@ -5329,11 +5779,73 @@
         return items;
       }
 
+      function parseChileanMoneyAmount(numStr, unitStr = '') {
+        const cleanNum = String(numStr || '').trim().toLowerCase();
+        const unit = normalizeAccents(String(unitStr || '').trim().toLowerCase());
+        const wordNums = {
+          una: 1, un: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6,
+          siete: 7, ocho: 8, nueve: 9, diez: 10, doce: 12, quince: 15,
+          veinte: 20, veinticinco: 25, treinta: 30, cuarenta: 40, cincuenta: 50,
+        };
+        let val = null;
+        if (wordNums[cleanNum] !== undefined) {
+          val = wordNums[cleanNum];
+        } else if (/^\d{1,3}(?:\.\d{3})+$/.test(cleanNum)) {
+          val = parseInt(cleanNum.replace(/\./g, ''), 10);
+        } else {
+          const normalized = cleanNum.replace(',', '.');
+          const parsed = Number(normalized);
+          if (Number.isFinite(parsed)) val = parsed;
+        }
+        if (val === null || !Number.isFinite(val) || val <= 0) return null;
+        if (/^(?:lucas?|k|mil)$/.test(unit)) {
+          return Math.round(val * 1000);
+        }
+        if (val >= 500) return Math.round(val);
+        return null;
+      }
+
+      /**
+       * Detecta SOLO un abono/transferencia reportada por el cliente ("te transferí 15 lucas",
+       * "aboné 10k", "mandé $8.500"). Nunca extrae precios de productos ni cotizaciones.
+       */
+      function extractReportedAbonoCLP(rawText) {
+        const text = String(rawText || '');
+        let abonoReportadoCLP = null;
+        let pagoReportado = false;
+
+        const transferAmountRe =
+          /\b(?:ya\s+)?(?:te\s+)?(?:transfer[ií]|abon[eé]|deposit[eé]|mand[eé]|envi[eé]|pas[eé]|pagu[eé])(?:\s+(?:un\s+)?(?:abono|adelanto|pago)\s+de|\s+de|\s+por)?\s*\$?\s*(\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?|una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce|quince|veinte|veinticinco|treinta|cuarenta|cincuenta)\s*(lucas?|k|mil|pesos|clp)?\b/gi;
+        let m;
+        while ((m = transferAmountRe.exec(text)) !== null) {
+          const parsed = parseChileanMoneyAmount(m[1], m[2] || '');
+          if (parsed && parsed >= 500 && parsed <= 50000000) {
+            abonoReportadoCLP = parsed;
+            pagoReportado = true;
+          }
+        }
+
+        if (!pagoReportado) {
+          const lower = normalizeAccents(text.toLowerCase());
+          if (
+            /\b(?:ya\s+(?:te\s+)?(?:transferi|pague|abone|deposite|mande|envie)|transferencia\s+(?:lista|hecha|enviada)|comprobante\s+enviado|te\s+mande\s+(?:el\s+)?comprobante|pago\s+listo|ya\s+esta\s+pagado|listo\s+el\s+pago)\b/.test(
+              lower
+            )
+          ) {
+            pagoReportado = true;
+          }
+        }
+
+        return { abonoReportadoCLP, pagoReportado };
+      }
+
       function parseSingleBlock(block, catList = catalog, referenceDateIso = '') {
         const fallbackRef = /^\d{4}-\d{2}-\d{2}$/.test(String(referenceDateIso || ''))
           ? String(referenceDateIso)
           : getLocalIsoDate(0);
         const { waClient, messageDate, body } = stripWhatsAppHeader(block, fallbackRef);
+
+        const reportedPay = extractReportedAbonoCLP(body);
 
         const phoneRes = extractAndMaskPhonesAndEmails(body);
         let work = phoneRes.remaining;
@@ -5357,8 +5869,9 @@
         work = payRes.remaining;
 
         const items = extractCatalogItemsFromResidual(work, body, catList);
+        const pagoReportado = Boolean(reportedPay.pagoReportado || payRes.pagado === true);
 
-        return {
+        const result = {
           cliente: clientRes.cliente,
           telefono: phoneRes.telefono,
           fechaEntrega: dtRes.fechaEntrega,
@@ -5366,15 +5879,726 @@
           tipoEntrega: addrRes.tipoEntrega,
           direccion: addrRes.direccion,
           notas: notesRes.notas,
-          metodoPago: payRes.metodoPago,
-          pagado: payRes.pagado,
+          metodoPago: payRes.metodoPago || (pagoReportado && /transfer|comprobante|abono/i.test(body) ? 'Transferencia' : ''),
+          abonoReportadoCLP: reportedPay.abonoReportadoCLP,
+          pagoReportado,
+          faltantes: [],
           items,
+        };
+        result.faltantes = computeOrderMissingFields(result, false);
+        return result;
+      }
+
+      function parseThreadLineHeader(line, fallbackRefIso) {
+        const trimmed = String(line || '').trim();
+        if (!trimmed) return null;
+        const refObj = parseIsoToDate(fallbackRefIso) || new Date();
+        const refYear = refObj.getFullYear();
+
+        const buildDate = (dStr, mStr, yStr) => {
+          const day = parseInt(dStr, 10);
+          const month = parseInt(mStr, 10);
+          if (day < 1 || day > 31 || month < 1 || month > 12) return '';
+          let year = yStr
+            ? (yStr.length === 2 ? 2000 + parseInt(yStr, 10) : parseInt(yStr, 10))
+            : refYear;
+          return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        };
+
+        // [DD/MM/YYYY, HH:MM] Nombre: texto  OR  [DD/MM, HH:MM] Nombre: texto
+        let m = trimmed.match(/^\[(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?,?\s+(\d{1,2}:\d{2})(?::\d{2})?(?:\s*[ap]\.?\s*m\.?)?\]\s*([^:]{1,42}):\s*(.*)$/i);
+        if (m) {
+          return {
+            hasTimestamp: true,
+            dateIso: buildDate(m[1], m[2], m[3]),
+            timeStr: m[4],
+            speaker: m[5].trim(),
+            body: m[6].trim(),
+          };
+        }
+
+        // [HH:MM, DD/MM/YYYY] Nombre: texto  OR  [HH:MM, DD/MM] Nombre: texto
+        m = trimmed.match(/^\[(\d{1,2}:\d{2})(?::\d{2})?(?:\s*[ap]\.?\s*m\.?)?,?\s+(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?\]\s*([^:]{1,42}):\s*(.*)$/i);
+        if (m) {
+          return {
+            hasTimestamp: true,
+            dateIso: buildDate(m[2], m[3], m[4]),
+            timeStr: m[1],
+            speaker: m[5].trim(),
+            body: m[6].trim(),
+          };
+        }
+
+        // DD/MM/YYYY, HH:MM - Nombre: texto
+        m = trimmed.match(/^(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?,?\s+(\d{1,2}:\d{2})(?::\d{2})?(?:\s*[ap]\.?\s*m\.?)?\s*[-–]\s*([^:]{1,42}):\s*(.*)$/i);
+        if (m) {
+          return {
+            hasTimestamp: true,
+            dateIso: buildDate(m[1], m[2], m[3]),
+            timeStr: m[4],
+            speaker: m[5].trim(),
+            body: m[6].trim(),
+          };
+        }
+
+        // Simple speaker prefix: "Yo: ..." / "Vendedor: ..." / "Camila: ..."
+        m = trimmed.match(/^([A-ZÁÉÍÓÚÑa-záéíóúñ][A-ZÁÉÍÓÚÑa-záéíóúñ\s.'-]{1,28}):\s+(.*)$/);
+        if (m && !/^(?:cliente|nombre|direcci[oó]n|fecha|hora|nota|notas|obs|total|pago|tel[eé]fono|celu|producto|productos)$/i.test(m[1].trim())) {
+          return {
+            hasTimestamp: false,
+            dateIso: '',
+            timeStr: '',
+            speaker: m[1].trim(),
+            body: m[2].trim(),
+          };
+        }
+
+        return {
+          hasTimestamp: false,
+          dateIso: '',
+          timeStr: '',
+          speaker: '',
+          body: trimmed,
+        };
+      }
+
+      function detectInputIsThread(rawText) {
+        const clean = String(rawText || '').trim();
+        if (!clean) return false;
+        // Separadores explícitos "---" o "Pedido 1 / Pedido 2" indican varios pedidos independientes, no 1 hilo
+        if (/\n\s*(?:---+|\*\*\*+)\s*\n/.test(clean)) return false;
+        const lines = clean.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+        if (lines.length < 3) return false;
+
+        const fallbackRef = getLocalIsoDate(0);
+        const parsed = lines.map((l) => parseThreadLineHeader(l, fallbackRef)).filter(Boolean);
+        const timestampCount = parsed.filter((p) => p.hasTimestamp).length;
+        const speakers = new Set(parsed.map((p) => normalizeAccents(p.speaker.toLowerCase())).filter(Boolean));
+        const hasSellerSpeaker = Array.from(speakers).some((s) =>
+          /^(?:yo|tu|vendedor|vendedora|tienda|local|pasteleria|anotai|mi negocio|admin|cocina)$/.test(s)
+        );
+
+        if (timestampCount >= 3 && (speakers.size <= 2 || hasSellerSpeaker)) return true;
+        if (hasSellerSpeaker && lines.length >= 3) return true;
+        if (timestampCount >= 2 && speakers.size === 1 && lines.length >= 3) return true;
+        return false;
+      }
+
+      function findCatalogMatchesInSentence(sentence, catList) {
+        const lower = normalizeAccents(String(sentence || '').toLowerCase());
+        if (!lower || !Array.isArray(catList) || catList.length === 0) return [];
+        const found = [];
+        for (const prod of catList) {
+          const candidates = [prod.nombre, ...(prod.alias ? prod.alias.split(',') : [])]
+            .map((c) => normalizeAccents(c.trim().toLowerCase()))
+            .filter((c) => c.length >= 3);
+          const matchedAlias = candidates
+            .sort((a, b) => b.length - a.length)
+            .find((alias) => lower.includes(alias));
+          if (matchedAlias) {
+            found.push({ prod, alias: matchedAlias, idx: lower.indexOf(matchedAlias) });
+          }
+        }
+        return found.sort((a, b) => a.idx - b.idx);
+      }
+
+      function parseQuantityBeforeIndex(sentence, matchIdx) {
+        const prefix = normalizeAccents(String(sentence || '').slice(Math.max(0, matchIdx - 28), matchIdx).toLowerCase());
+        const numMatch = prefix.match(/(?:^|\s)(\d{1,3})\s*(?:x|×)?\s*(?:cajitas?|cajas?|unidades?|uds?|porciones?|de\s+)?\s*$/);
+        if (numMatch) return Math.max(1, parseInt(numMatch[1], 10));
+        if (/\bmedia\s+docena\s*(?:de\s+)?$/.test(prefix)) return 6;
+        if (/\b(?:un\s+par|par\s+de)\s*$/.test(prefix)) return 2;
+        const wordMap = { una: 1, un: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, ocho: 8, diez: 10, doce: 12 };
+        const wordMatch = prefix.match(/\b(una|un|dos|tres|cuatro|cinco|seis|ocho|diez|doce)\s*(?:cajitas?|cajas?|unidades?|de\s+)?\s*$/);
+        if (wordMatch && wordMap[wordMatch[1]]) return wordMap[wordMatch[1]];
+        return 1;
+      }
+
+      /**
+       * Sintetizador local de respaldo para hilos completos de WhatsApp (vendedor + cliente,
+       * productos agotados, cambios de cantidad, cancelaciones, timestamps cruzando medianoche,
+       * direcciones con números y abonos reportados).
+       */
+      function parseWhatsAppThreadLocal(rawText, catList = catalog, referenceDateIso = '') {
+        const fallbackRef = /^\d{4}-\d{2}-\d{2}$/.test(String(referenceDateIso || ''))
+          ? String(referenceDateIso)
+          : getLocalIsoDate(0);
+
+        const rawLines = String(rawText || '').split(/\n+/).map((l) => l.trim()).filter(Boolean);
+        const turns = rawLines.map((l) => parseThreadLineHeader(l, fallbackRef)).filter(Boolean);
+
+        const sellerRe = /^(?:yo|tu|vendedor|vendedora|tienda|local|pasteleria|anotai|mi negocio|admin|cocina)$/i;
+        const sellerCueRe = /\b(?:no\s+(?:me\s+)?queda(?:n)?|no\s+tengo|se\s+agot[oó]|se\s+agotaron|solo\s+(?:me\s+)?queda(?:n)?|s[ií]\s+tengo|te\s+sale|cuesta|para\s+cu[aá]ndo|retiro\s+o\s+despacho|a\s+qu[eé]\s+hora|te\s+mando\s+los\s+datos)\b/i;
+
+        // Detect seller speaker name if any
+        let detectedSellerName = '';
+        for (const t of turns) {
+          if (t.speaker && (sellerRe.test(normalizeAccents(t.speaker)) || sellerCueRe.test(t.body))) {
+            detectedSellerName = t.speaker;
+            break;
+          }
+        }
+
+        let customerName = '';
+        let telefono = '';
+        let fechaEntrega = '';
+        let horaEntrega = '';
+        let tipoEntrega = '';
+        let direccion = '';
+        const notesList = [];
+        let metodoPago = '';
+        let abonoReportadoCLP = null;
+        let pagoReportado = false;
+
+        const itemsMap = new Map(); // productId -> { productId, nombreDetectado, cantidad }
+        let lastAddedKey = null;
+        let pendingStockSwap = null; // { outProd, altProd }
+        const correccionesAplicadas = [];
+        const ruidoDescartado = [];
+        let activeDateIso = fallbackRef;
+
+        const addOrSetItem = (prod, qty, mode = 'set') => {
+          const key = prod.id;
+          const existing = itemsMap.get(key);
+          if (existing) {
+            if (mode === 'add') existing.cantidad += qty;
+            else existing.cantidad = qty;
+          } else {
+            itemsMap.set(key, {
+              productId: prod.id,
+              nombreDetectado: prod.nombre,
+              cantidad: qty,
+            });
+          }
+          lastAddedKey = key;
+        };
+
+        for (const turn of turns) {
+          if (turn.dateIso) activeDateIso = turn.dateIso;
+          const isSeller =
+            Boolean(turn.speaker && detectedSellerName && turn.speaker === detectedSellerName) ||
+            Boolean(turn.speaker && sellerRe.test(normalizeAccents(turn.speaker))) ||
+            (!turn.speaker && sellerCueRe.test(turn.body));
+
+          const body = turn.body;
+          const lower = normalizeAccents(body.toLowerCase());
+
+          if (!isSeller && turn.speaker && !customerName && !/^\+?\d[\d\s-]{6,}$/.test(turn.speaker)) {
+            customerName = formatPersonName(turn.speaker);
+          }
+
+          if (isSeller) {
+            // Detectar producto sin stock y alternativa ofrecida por el vendedor
+            if (/\b(?:no\s+(?:me\s+)?queda(?:n)?|no\s+tengo|se\s+agot[oó]|se\s+agotaron)\b/.test(lower)) {
+              const parts = body.split(/\b(?:solo|pero\s+tengo|tengo|te\s+ofrezco)\b/i);
+              const outMatches = findCatalogMatchesInSentence(parts[0] || '', catList);
+              const altMatches = parts[1] ? findCatalogMatchesInSentence(parts[1], catList) : [];
+              if (outMatches.length > 0) {
+                const outProd = outMatches[0].prod;
+                const altProd = altMatches.length > 0 ? altMatches[0].prod : null;
+                pendingStockSwap = { outProd, altProd };
+                if (itemsMap.has(outProd.id)) {
+                  itemsMap.delete(outProd.id);
+                  correccionesAplicadas.push(`Vendedor sin stock de ${outProd.nombre}`);
+                }
+              }
+            } else if (/^\s*(?:hola|buenas|si|claro|perfecto|super|listo|gracias|ok)\b/i.test(lower) || /\$\s*\d|\blucas?\b/.test(lower)) {
+              ruidoDescartado.push(`Mensaje del vendedor: "${body.slice(0, 60)}"`);
+            }
+            continue;
+          }
+
+          // ---- TURNO DEL CLIENTE ----
+          // Saludos / consultas puras sin concretar
+          if (/^(?:hola|holi|buenas|buen\s+dia|buenas\s+tardes|buenas\s+noches|gracias|muchas\s+gracias|ok|ya|super|genial|perfecto)[!.\s]*$/i.test(lower)) {
+            ruidoDescartado.push(`Saludo/cierre: "${body.slice(0, 45)}"`);
+            continue;
+          }
+
+          // Confirmación de reemplazo por stock ("ya esa entonces", "dale con esa")
+          if (pendingStockSwap && /\b(?:ya\s+esa|esa\s+entonces|dale\s+(?:con\s+esa)?|bueno\s+esa|perfecto|si\s+esa|entonces\s+esa|cambia(?:la)?)\b/.test(lower)) {
+            if (pendingStockSwap.altProd) {
+              addOrSetItem(pendingStockSwap.altProd, 1, 'set');
+              correccionesAplicadas.push(
+                `Reemplazó ${pendingStockSwap.outProd.nombre} por ${pendingStockSwap.altProd.nombre}`
+              );
+            }
+            pendingStockSwap = null;
+          }
+
+          // Teléfono, notas, nombre
+          const phoneRes = extractAndMaskPhonesAndEmails(body);
+          if (phoneRes.telefono) telefono = phoneRes.telefono;
+
+          const notesRes = extractAndMaskNotes(phoneRes.remaining);
+          if (notesRes.notas && !notesList.includes(notesRes.notas)) notesList.push(notesRes.notas);
+
+          const clientRes = extractAndMaskClient(notesRes.remaining, '');
+          if (clientRes.cliente && !customerName) customerName = clientRes.cliente;
+
+          // Fecha y hora resueltas desde la fecha de ESTE timestamp
+          const dtRes = extractAndMaskDateTime(clientRes.remaining, activeDateIso);
+          if (dtRes.fechaEntrega) fechaEntrega = dtRes.fechaEntrega;
+          if (dtRes.horaEntrega) horaEntrega = dtRes.horaEntrega;
+
+          // Dirección / tipo entrega
+          const addrRes = extractAndMaskDeliveryAndAddress(dtRes.remaining);
+          if (addrRes.tipoEntrega) tipoEntrega = addrRes.tipoEntrega;
+          if (addrRes.direccion) {
+            if (direccion && direccion !== addrRes.direccion) {
+              correccionesAplicadas.push(`Actualizó dirección a ${addrRes.direccion}`);
+            }
+            direccion = addrRes.direccion;
+            tipoEntrega = 'Despacho';
+          }
+
+          // Abono / pago reportado (nunca precio)
+          const repPay = extractReportedAbonoCLP(body);
+          if (repPay.abonoReportadoCLP) abonoReportadoCLP = repPay.abonoReportadoCLP;
+          if (repPay.pagoReportado) pagoReportado = true;
+
+          const payRes = extractAndMaskPayment(stripMentionedMoneyPhrases(addrRes.remaining));
+          if (payRes.metodoPago) metodoPago = payRes.metodoPago;
+          if (payRes.pagado === true) pagoReportado = true;
+
+          // Cancelación / eliminación de un producto
+          const matches = findCatalogMatchesInSentence(body, catList);
+          if (/\b(?:saca(?:me)?|quita(?:me)?|cancela|no\s+quiero|al\s+final\s+no|sin\s+las?|sin\s+los?)\b/.test(lower) && matches.length > 0) {
+            matches.forEach(({ prod }) => {
+              if (itemsMap.has(prod.id)) {
+                itemsMap.delete(prod.id);
+                correccionesAplicadas.push(`Descartó ${prod.nombre}`);
+              }
+            });
+            continue;
+          }
+
+          // Suma relativa sin nombrar producto ("súmale una más", "agrégale otra")
+          const relAddMatch = lower.match(/\b(?:sumale|agregale|ponle|sumar|agregar)\s+(\d+|una?|dos|tres|otra?)\s+mas\b|\b(?:sumale|agregale)\s+otra\b/);
+          if (relAddMatch && matches.length === 0 && lastAddedKey && itemsMap.has(lastAddedKey)) {
+            const wordMap = { un: 1, una: 1, otra: 1, otro: 1, dos: 2, tres: 3 };
+            const delta = relAddMatch[1]
+              ? (wordMap[relAddMatch[1]] || parseInt(relAddMatch[1], 10) || 1)
+              : 1;
+            const target = itemsMap.get(lastAddedKey);
+            const prevQty = target.cantidad;
+            target.cantidad += delta;
+            correccionesAplicadas.push(`Sumó +${delta} a ${target.nombreDetectado} (${prevQty} → ${target.cantidad})`);
+            continue;
+          }
+
+          // Cambio directo de cantidad ("mejor 2 en vez de 1", "mejor que sean 2")
+          const changeQtyMatch = lower.match(/\bmejor\s+(?:que\s+sean\s+)?(\d+|dos|tres|cuatro)\b(?:\s+en\s+vez\s+de\s+\d+)?/);
+          if (changeQtyMatch) {
+            const wordMap = { dos: 2, tres: 3, cuatro: 4 };
+            const nextQty = wordMap[changeQtyMatch[1]] || parseInt(changeQtyMatch[1], 10) || 1;
+            if (matches.length > 0) {
+              const p = matches[0].prod;
+              const prevQty = itemsMap.has(p.id) ? itemsMap.get(p.id).cantidad : 0;
+              addOrSetItem(p, nextQty, 'set');
+              correccionesAplicadas.push(`Cambió ${p.nombre} de ${prevQty || 1} a ${nextQty}`);
+              continue;
+            } else if (lastAddedKey && itemsMap.has(lastAddedKey)) {
+              const target = itemsMap.get(lastAddedKey);
+              const prevQty = target.cantidad;
+              target.cantidad = nextQty;
+              correccionesAplicadas.push(`Cambió ${target.nombreDetectado} de ${prevQty} a ${nextQty}`);
+              continue;
+            }
+          }
+
+          // Pregunta pura de precio ("a cuánto sale...", "tienen...") sin intención de compra confirmada
+          if (/^\s*(?:a\s+cuanto|cuanto\s+(?:sale|cuesta|vale)|tienen|tienes|hacen)\b/i.test(lower) && !/\b(?:quiero|dame|anotame|encargo|llevo|necesito|agrega|sumale)\b/.test(lower)) {
+            ruidoDescartado.push(`Consulta previa: "${body.slice(0, 60)}"`);
+            continue;
+          }
+
+          // Agregar o fijar productos mencionados en este turno
+          if (matches.length > 0) {
+            const isAdditive = /\b(?:agrega(?:me|le)?|suma(?:me|le)?|tambi[eé]n|adem[aá]s)\b/.test(lower);
+            matches.forEach(({ prod, idx }) => {
+              const qty = parseQuantityBeforeIndex(body, idx);
+              const hadBefore = itemsMap.has(prod.id);
+              addOrSetItem(prod, qty, isAdditive && hadBefore ? 'add' : 'set');
+              if (isAdditive && hadBefore) {
+                correccionesAplicadas.push(`Agregó +${qty} ${prod.nombre}`);
+              }
+            });
+          }
+        }
+
+        const items = Array.from(itemsMap.values());
+        const order = {
+          cliente: customerName,
+          telefono,
+          fechaEntrega,
+          horaEntrega,
+          tipoEntrega: tipoEntrega || (direccion ? 'Despacho' : ''),
+          direccion: tipoEntrega === 'Retiro' ? '' : direccion,
+          notas: notesList.join(' · ').slice(0, 300),
+          metodoPago: metodoPago || (pagoReportado ? 'Transferencia' : ''),
+          abonoReportadoCLP,
+          pagoReportado,
+          faltantes: [],
+          items,
+        };
+        order.faltantes = computeOrderMissingFields(order, false);
+
+        const summaryItemsTxt = items.length > 0
+          ? items.map((it) => `${it.cantidad}× ${it.nombreDetectado}`).join(', ')
+          : 'sin productos confirmados';
+        const resumen = `Hilo sintetizado (${turns.length} mensajes): ${order.cliente || 'Cliente'} pidió ${summaryItemsTxt}${order.fechaEntrega ? ` para ${order.fechaEntrega}` : ''}.`;
+
+        return {
+          sintesisHilo: {
+            resumen,
+            correccionesAplicadas,
+            ruidoDescartado: ruidoDescartado.slice(0, 6),
+          },
+          pedidos: items.length > 0 || order.direccion || order.cliente ? [order] : [],
+        };
+      }
+
+      function parseTextWithSynthesisLocal(rawText, catList = catalog, referenceDateIso = '') {
+        if (detectInputIsThread(rawText)) {
+          return parseWhatsAppThreadLocal(rawText, catList, referenceDateIso);
+        }
+        const blocks = splitIntoOrderBlocks(rawText);
+        const pedidos = blocks.map((b) => parseSingleBlock(b, catList, referenceDateIso));
+        return {
+          sintesisHilo: {
+            resumen:
+              pedidos.length === 1
+                ? 'Mensaje directo procesado localmente con tu Catálogo.'
+                : `${pedidos.length} mensajes separados procesados localmente con tu Catálogo.`,
+            correccionesAplicadas: [],
+            ruidoDescartado: [],
+          },
+          pedidos,
         };
       }
 
       function parseTextToOrders(rawText, catList = catalog, referenceDateIso = '') {
-        const blocks = splitIntoOrderBlocks(rawText);
-        return blocks.map((b) => parseSingleBlock(b, catList, referenceDateIso));
+        return parseTextWithSynthesisLocal(rawText, catList, referenceDateIso).pedidos;
+      }
+
+      /* ================================================================
+         ACTUALIZACIÓN DE PEDIDO EXISTENTE + COMPARACIÓN (ANTES -> DESPUÉS)
+      ================================================================ */
+      function mergeParsedUpdateWithExisting(existingOrder, parsedUpdate, catList = catalog) {
+        const base = buildOrderSnapshot(existingOrder, existingOrder);
+        const upd = parsedUpdate && typeof parsedUpdate === 'object' ? parsedUpdate : {};
+
+        // Hidrata ítems actualizados desde el catálogo (conservando snapshots de ítems que ya existían sin cambio)
+        let nextItems = base.items.map((it) => ({ ...it }));
+        if (Array.isArray(upd.items) && upd.items.length > 0) {
+          nextItems = upd.items.map((rawIt) => {
+            const cantidad = Math.max(1, Math.round(Number(rawIt.cantidad) || 1));
+            const nombreDet = String(rawIt.nombreDetectado || rawIt.nombre || '').trim();
+            const catProd =
+              (rawIt.productId ? findCatalogProductById(rawIt.productId, catList) : null) ||
+              (nombreDet ? matchCatalogProduct(nombreDet, catList) : null);
+
+            if (catProd) {
+              return {
+                productId: catProd.id,
+                nombre: catProd.nombre,
+                nombreDetectado: nombreDet || catProd.nombre,
+                cantidad,
+                precioUnitario: catProd.precioCLP,
+                costoUnitario: catProd.costoCLP,
+              };
+            }
+            const existingSame = base.items.find(
+              (b) => normalizeForMatch(b.nombre) === normalizeForMatch(nombreDet)
+            );
+            return {
+              productId: null,
+              nombre: nombreDet || (existingSame ? existingSame.nombre : 'Producto'),
+              nombreDetectado: nombreDet || (existingSame ? existingSame.nombreDetectado : 'Producto'),
+              cantidad,
+              precioUnitario: existingSame ? existingSame.precioUnitario : 0,
+              costoUnitario: existingSame ? existingSame.costoUnitario : 0,
+            };
+          });
+        }
+
+        const nextTipo =
+          upd.tipoEntrega === 'Despacho' || upd.tipoEntrega === 'Retiro'
+            ? upd.tipoEntrega
+            : upd.direccion
+              ? 'Despacho'
+              : base.tipoEntrega;
+
+        const nextDireccion =
+          nextTipo === 'Retiro'
+            ? ''
+            : String(upd.direccion || '').trim() || base.direccion;
+
+        const nextNotas = String(upd.notas || '').trim() || base.notas;
+        const nextCliente =
+          String(upd.cliente || '').trim() && !/^cliente\s+sin\s+nombre$/i.test(String(upd.cliente).trim())
+            ? String(upd.cliente).trim()
+            : base.cliente;
+
+        const nextAbonoReportado =
+          upd.abonoReportadoCLP && Number(upd.abonoReportadoCLP) > 0
+            ? Math.round(Number(upd.abonoReportadoCLP))
+            : base.abonoReportadoCLP || null;
+        const nextPagoReportado = Boolean(upd.pagoReportado || nextAbonoReportado || base.pagoReportado);
+
+        return buildOrderSnapshot(
+          {
+            ...base,
+            cliente: nextCliente,
+            telefono: String(upd.telefono || '').trim() || base.telefono,
+            fechaEntrega: /^\d{4}-\d{2}-\d{2}$/.test(String(upd.fechaEntrega || ''))
+              ? String(upd.fechaEntrega)
+              : base.fechaEntrega,
+            horaEntrega: String(upd.horaEntrega || '').trim() || base.horaEntrega,
+            tipoEntrega: nextTipo,
+            direccion: nextDireccion,
+            notas: nextNotas,
+            metodoPago:
+              upd.metodoPago && PAYMENT_METHODS.includes(upd.metodoPago)
+                ? upd.metodoPago
+                : base.metodoPago,
+            costoDespachoCLP: base.costoDespachoCLP,
+            abonoCLP: base.abonoCLP,
+            pagado: base.pagado,
+            pagoReportado: nextPagoReportado,
+            abonoReportadoCLP: nextAbonoReportado,
+            faltantes: Array.isArray(upd.faltantes) ? upd.faltantes : base.faltantes,
+            items: nextItems,
+          },
+          base
+        );
+      }
+
+      function applyLocalOrderUpdate(existingOrder, updateText, catList = catalog, referenceDateIso = '') {
+        const base = buildOrderSnapshot(existingOrder, existingOrder);
+        const text = String(updateText || '').trim();
+        const lower = normalizeAccents(text.toLowerCase());
+        const refIso = /^\d{4}-\d{2}-\d{2}$/.test(String(referenceDateIso || ''))
+          ? String(referenceDateIso)
+          : getLocalIsoDate(0);
+
+        const nextItems = base.items.map((it) => ({ ...it }));
+        const correcciones = [];
+
+        const matches = findCatalogMatchesInSentence(text, catList);
+        if (/\b(?:saca(?:me)?|quita(?:me)?|elimina|sin\s+las?|sin\s+los?)\b/.test(lower) && matches.length > 0) {
+          matches.forEach(({ prod }) => {
+            const idx = nextItems.findIndex((it) => it.productId === prod.id);
+            if (idx !== -1 && nextItems.length > 1) {
+              nextItems.splice(idx, 1);
+              correcciones.push(`Eliminó ${prod.nombre}`);
+            }
+          });
+        } else if (matches.length > 0) {
+          const isAdditive = /\b(?:agrega(?:me|le)?|suma(?:me|le)?|a[ñn]ade|tambi[eé]n|adem[aá]s|otro|otra|m[aá]s)\b/.test(lower);
+          matches.forEach(({ prod, idx }) => {
+            const qty = parseQuantityBeforeIndex(text, idx);
+            const existingIdx = nextItems.findIndex((it) => it.productId === prod.id);
+            if (existingIdx !== -1) {
+              const prev = nextItems[existingIdx].cantidad;
+              nextItems[existingIdx].cantidad = isAdditive ? prev + qty : qty;
+              nextItems[existingIdx].precioUnitario = prod.precioCLP;
+              nextItems[existingIdx].costoUnitario = prod.costoCLP;
+              correcciones.push(`Actualizó ${prod.nombre} (${prev} → ${nextItems[existingIdx].cantidad})`);
+            } else {
+              nextItems.push({
+                productId: prod.id,
+                nombre: prod.nombre,
+                nombreDetectado: prod.nombre,
+                cantidad: qty,
+                precioUnitario: prod.precioCLP,
+                costoUnitario: prod.costoCLP,
+              });
+              correcciones.push(`Agregó ${qty}× ${prod.nombre}`);
+            }
+          });
+        } else if (/\b(?:sumale|agregale)\s+(?:una?|1|otra?)\s*(?:mas)?\b/.test(lower) && nextItems.length > 0) {
+          const last = nextItems[nextItems.length - 1];
+          last.cantidad += 1;
+          correcciones.push(`Sumó +1 a ${last.nombre}`);
+        }
+
+        const phoneRes = extractAndMaskPhonesAndEmails(text);
+        const notesRes = extractAndMaskNotes(phoneRes.remaining);
+        const dtRes = extractAndMaskDateTime(notesRes.remaining, refIso);
+        const addrRes = extractAndMaskDeliveryAndAddress(dtRes.remaining);
+        const repPay = extractReportedAbonoCLP(text);
+        const payRes = extractAndMaskPayment(stripMentionedMoneyPhrases(addrRes.remaining));
+
+        const nextNotas = notesRes.notas
+          ? (base.notas && !base.notas.toLowerCase().includes(notesRes.notas.toLowerCase())
+              ? `${base.notas} · ${notesRes.notas}`
+              : notesRes.notas)
+          : base.notas;
+
+        const merged = mergeParsedUpdateWithExisting(
+          base,
+          {
+            cliente: base.cliente,
+            telefono: phoneRes.telefono || base.telefono,
+            fechaEntrega: dtRes.fechaEntrega || base.fechaEntrega,
+            horaEntrega: dtRes.horaEntrega || base.horaEntrega,
+            tipoEntrega: addrRes.tipoEntrega || (addrRes.direccion ? 'Despacho' : base.tipoEntrega),
+            direccion: addrRes.direccion || base.direccion,
+            notas: nextNotas,
+            metodoPago: payRes.metodoPago || (repPay.pagoReportado ? 'Transferencia' : base.metodoPago),
+            abonoReportadoCLP: repPay.abonoReportadoCLP,
+            pagoReportado: repPay.pagoReportado || payRes.pagado === true,
+            items: nextItems,
+          },
+          catList
+        );
+
+        return {
+          sintesisHilo: {
+            resumen: 'Actualización procesada localmente.',
+            correccionesAplicadas: correcciones,
+            ruidoDescartado: [],
+          },
+          updatedOrder: merged,
+        };
+      }
+
+      function formatItemsCompact(itemsList) {
+        return (Array.isArray(itemsList) ? itemsList : [])
+          .map((it) => `${it.cantidad}× ${it.nombre}`)
+          .join(' · ') || 'Sin productos';
+      }
+
+      function computeOrderUpdateDiff(beforeOrder, afterOrder) {
+        const b = buildOrderSnapshot(beforeOrder, beforeOrder);
+        const a = buildOrderSnapshot(afterOrder, afterOrder);
+        const changes = [];
+
+        const pushIfChanged = (field, label, beforeVal, afterVal, extra = {}) => {
+          const bStr = String(beforeVal ?? '').trim();
+          const aStr = String(afterVal ?? '').trim();
+          if (bStr !== aStr) {
+            changes.push({
+              field,
+              label,
+              before: bStr || 'Vacío',
+              after: aStr || 'Vacío',
+              ...extra,
+            });
+          }
+        };
+
+        pushIfChanged('cliente', 'Cliente', b.cliente, a.cliente);
+        pushIfChanged('telefono', 'Teléfono', b.telefono, a.telefono);
+        pushIfChanged('fechaEntrega', 'Fecha de entrega', formatHumanDate(b.fechaEntrega), formatHumanDate(a.fechaEntrega));
+        pushIfChanged('horaEntrega', 'Hora de entrega', b.horaEntrega, a.horaEntrega);
+        pushIfChanged('tipoEntrega', 'Tipo de entrega', b.tipoEntrega, a.tipoEntrega);
+        pushIfChanged('direccion', 'Dirección', b.direccion, a.direccion);
+        pushIfChanged('notas', 'Notas', b.notas, a.notas);
+        pushIfChanged('items', 'Productos', formatItemsCompact(b.items), formatItemsCompact(a.items));
+        pushIfChanged('metodoPago', 'Método de pago', b.metodoPago, a.metodoPago);
+
+        if (b.pagoReportado !== a.pagoReportado || b.abonoReportadoCLP !== a.abonoReportadoCLP) {
+          const fmtRep = (ord) =>
+            ord.pagoReportado
+              ? ord.abonoReportadoCLP
+                ? `Reportó ${formatCLP(ord.abonoReportadoCLP)} (por confirmar)`
+                : 'Pago reportado (por confirmar)'
+              : 'Sin reporte';
+          changes.push({
+            field: 'pagoReportado',
+            label: 'Pago reportado',
+            before: fmtRep(b),
+            after: fmtRep(a),
+          });
+        }
+
+        if (b.totalCLP !== a.totalCLP) {
+          changes.push({
+            field: 'totalCLP',
+            label: 'Total a cobrar',
+            before: formatCLP(b.totalCLP),
+            after: formatCLP(a.totalCLP),
+            isMoney: true,
+          });
+        }
+        if (b.gananciaCLP !== a.gananciaCLP) {
+          changes.push({
+            field: 'gananciaCLP',
+            label: 'Ganancia real',
+            before: formatCLP(b.gananciaCLP),
+            after: formatCLP(a.gananciaCLP),
+            isProfit: true,
+          });
+        }
+
+        return changes;
+      }
+
+      /* ================================================================
+         ACELERADORES DE WHATSAPP (PEDIR FALTANTES + PLANTILLA DE PEDIDO)
+         Privacidad estricta: NUNCA incluir costos, ganancias ni márgenes.
+      ================================================================ */
+      function buildMissingInfoWhatsAppMessage(order) {
+        const o = buildOrderSnapshot(order, order);
+        const missing = computeOrderMissingFields(o, true);
+        const greetingName = o.cliente && o.cliente !== 'Cliente sin nombre' ? ` ${o.cliente}` : '';
+
+        const askMap = {
+          direccion: 'tu dirección exacta (calle, número, depto y comuna)',
+          hora: 'la hora aproximada de entrega',
+          fecha: 'la fecha en que lo necesitas',
+          telefono: 'un número de contacto para el despacho',
+          cliente: 'tu nombre para agendar el pedido',
+          abono: 'el comprobante de abono para confirmar el cupo',
+          confirmar_producto: 'confirmar el detalle exacto del producto',
+        };
+
+        const askList = missing.map((k) => askMap[k]).filter(Boolean);
+        const prodBrief = (o.items || [])
+          .filter((it) => it.nombre && it.nombre !== 'Pedido por detallar')
+          .map((it) => `${it.cantidad}× ${it.nombre}`)
+          .join(', ');
+
+        if (askList.length === 0) {
+          return `¡Hola${greetingName}! Te escribo para confirmar que tenemos todo listo con tu pedido${prodBrief ? ` (${prodBrief})` : ''}. ¡Muchas gracias!`;
+        }
+
+        const formattedList =
+          askList.length === 1
+            ? askList[0]
+            : `${askList.slice(0, -1).join(', ')} y ${askList[askList.length - 1]}`;
+
+        return `¡Hola${greetingName}! 😊 Para dejar listo tu pedido${prodBrief ? ` (${prodBrief})` : ''}, ¿me podrías confirmar ${formattedList}? ¡Muchas gracias!`;
+      }
+
+      function buildMissingInfoWhatsAppUrl(order) {
+        const phone = normalizeChileanPhoneForWa(order && order.telefono);
+        const msg = buildMissingInfoWhatsAppMessage(order);
+        const encoded = encodeURIComponent(msg);
+        return phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+      }
+
+      function buildOrderTemplateText(catList = catalog) {
+        const sampleProds = (Array.isArray(catList) ? catList : [])
+          .slice(0, 3)
+          .map((p) => p.nombre)
+          .join(', ');
+        const lines = [
+          '¡Hola! 😊 Para agendar tu pedido rápido, responde este mensaje con:',
+          '',
+          '• *Nombre:*',
+          `• *Producto y cantidad:*${sampleProds ? ` (ej: ${sampleProds})` : ''}`,
+          '• *Fecha y hora de entrega:*',
+          '• *Retiro en local o Despacho (dirección + depto + comuna):*',
+          '• *Notas especiales (alergias / dedicatoria):*',
+          '• *Método de pago / abono:*',
+          '',
+          '¡Gracias! Apenas lo envíes te confirmamos el total.',
+        ];
+        return lines.join('\n');
       }
 
       /* ================================================================
@@ -6479,8 +7703,11 @@
         btnBannerGoCatalog: document.getElementById('btnBannerGoCatalog'),
 
         // New Order view
+        inputDetectBadge: document.getElementById('inputDetectBadge'),
         orderInput: document.getElementById('orderInput'),
+        btnLoadThreadExample: document.getElementById('btnLoadThreadExample'),
         btnLoadExample: document.getElementById('btnLoadExample'),
+        btnCopyOrderTemplate: document.getElementById('btnCopyOrderTemplate'),
         btnNewManualFromCapture: document.getElementById('btnNewManualFromCapture'),
         btnParseText: document.getElementById('btnParseText'),
         parseIcon: document.getElementById('parseIcon'),
@@ -6502,6 +7729,9 @@
         stagingTitle: document.getElementById('stagingTitle'),
         stagingEngineBadge: document.getElementById('stagingEngineBadge'),
         stagingSubtitle: document.getElementById('stagingSubtitle'),
+        stagingSynthesisAccordion: document.getElementById('stagingSynthesisAccordion'),
+        stagingSynthesisSummaryTitle: document.getElementById('stagingSynthesisSummaryTitle'),
+        stagingSynthesisBody: document.getElementById('stagingSynthesisBody'),
         stagingTranscript: document.getElementById('stagingTranscript'),
         stagingList: document.getElementById('stagingList'),
         btnDiscardAllDrafts: document.getElementById('btnDiscardAllDrafts'),
@@ -6597,6 +7827,7 @@
         settingsCatCount: document.getElementById('settingsCatCount'),
         btnSettingsLoadSample: document.getElementById('btnSettingsLoadSample'),
         btnDeleteDemoOrders: document.getElementById('btnDeleteDemoOrders'),
+        btnSettingsCopyTemplate: document.getElementById('btnSettingsCopyTemplate'),
 
         // Modals
         editModal: document.getElementById('editModal'),
@@ -6619,6 +7850,20 @@
         btnCloseConfirmModal: document.getElementById('btnCloseConfirmModal'),
         btnCancelConfirmModal: document.getElementById('btnCancelConfirmModal'),
         btnAcceptConfirmModal: document.getElementById('btnAcceptConfirmModal'),
+
+        updateMsgModal: document.getElementById('updateMsgModal'),
+        updateMsgOrderSummary: document.getElementById('updateMsgOrderSummary'),
+        updateMsgInput: document.getElementById('updateMsgInput'),
+        btnCloseUpdateMsgModal: document.getElementById('btnCloseUpdateMsgModal'),
+        btnCancelUpdateMsg: document.getElementById('btnCancelUpdateMsg'),
+        btnAnalyzeOrderUpdate: document.getElementById('btnAnalyzeOrderUpdate'),
+        btnApplyOrderUpdate: document.getElementById('btnApplyOrderUpdate'),
+        updateMsgNotice: document.getElementById('updateMsgNotice'),
+        updateMsgNoticeText: document.getElementById('updateMsgNoticeText'),
+        updateMsgDiffWrap: document.getElementById('updateMsgDiffWrap'),
+        updateMsgEngineBadge: document.getElementById('updateMsgEngineBadge'),
+        updateMsgSynthesisNote: document.getElementById('updateMsgSynthesisNote'),
+        updateMsgDiffList: document.getElementById('updateMsgDiffList'),
 
         toastHost: document.getElementById('toastHost'),
       };
@@ -7401,14 +8646,69 @@
       /* ================================================================
          RENDER STAGING (CONFIRMATION VIEW)
       ================================================================ */
-      function renderStaging(transcriptText = null, engine = null) {
+      function renderSynthesisAccordion(synthesis) {
+        if (!els.stagingSynthesisAccordion || !els.stagingSynthesisBody) return;
+        const hasContent =
+          synthesis &&
+          (synthesis.resumen ||
+            (Array.isArray(synthesis.correccionesAplicadas) && synthesis.correccionesAplicadas.length > 0) ||
+            (Array.isArray(synthesis.ruidoDescartado) && synthesis.ruidoDescartado.length > 0));
+
+        if (!hasContent) {
+          els.stagingSynthesisAccordion.hidden = true;
+          els.stagingSynthesisBody.innerHTML = '';
+          return;
+        }
+
+        const fixCount = Array.isArray(synthesis.correccionesAplicadas) ? synthesis.correccionesAplicadas.length : 0;
+        const noiseCount = Array.isArray(synthesis.ruidoDescartado) ? synthesis.ruidoDescartado.length : 0;
+        const extraTag =
+          fixCount > 0 || noiseCount > 0
+            ? ` (${fixCount} ${fixCount === 1 ? 'corrección' : 'correcciones'} · ${noiseCount} descartados)`
+            : '';
+        els.stagingSynthesisSummaryTitle.textContent = `Ver lo que la IA limpió del chat${extraTag}`;
+        els.stagingSynthesisAccordion.hidden = false;
+        // Abre automáticamente si hubo correcciones importantes en un hilo
+        els.stagingSynthesisAccordion.open = fixCount > 0;
+
+        const parts = [];
+        if (synthesis.resumen) {
+          parts.push(`<p class="synthesis-resumen">${escapeHtml(synthesis.resumen)}</p>`);
+        }
+        if (fixCount > 0) {
+          parts.push(`
+            <div class="synthesis-list-group">
+              <span class="synthesis-list-title">Correcciones y cambios aplicados</span>
+              <div class="synthesis-tags">
+                ${synthesis.correccionesAplicadas.map((c) => `<span class="synth-tag is-fix">✓ ${escapeHtml(c)}</span>`).join('')}
+              </div>
+            </div>
+          `);
+        }
+        if (noiseCount > 0) {
+          parts.push(`
+            <div class="synthesis-list-group">
+              <span class="synthesis-list-title">Ruido / consultas descartadas</span>
+              <div class="synthesis-tags">
+                ${synthesis.ruidoDescartado.map((r) => `<span class="synth-tag is-noise">× ${escapeHtml(r)}</span>`).join('')}
+              </div>
+            </div>
+          `);
+        }
+        els.stagingSynthesisBody.innerHTML = parts.join('');
+      }
+
+      function renderStaging(transcriptText = null, engine = null, synthesis = undefined) {
         if (engine) lastStagingEngine = engine;
+        if (synthesis !== undefined) lastStagingSynthesis = synthesis;
 
         if (drafts.length === 0) {
           els.stagingSection.hidden = true;
           els.stagingList.innerHTML = '';
           els.stagingTranscript.hidden = true;
           els.stagingEngineBadge.hidden = true;
+          lastStagingSynthesis = null;
+          renderSynthesisAccordion(null);
           return;
         }
 
@@ -7423,15 +8723,17 @@
         els.stagingEngineBadge.hidden = false;
         if (lastStagingEngine === 'gemini') {
           els.stagingEngineBadge.className = 'engine-badge is-ai';
-          els.stagingEngineBadge.textContent = 'Detectado con IA (Gemini)';
+          els.stagingEngineBadge.textContent = 'Detectado con IA (Gemini · 2 etapas)';
           els.stagingSubtitle.textContent =
-            'Gemini cruzó los ítems con tu Catálogo. Todos los precios y ganancias se calcularon de forma determinista.';
+            'Gemini sintetizó el chat y cruzó los ítems con tu Catálogo. Precios y ganancias calculados 100% desde tu Catálogo.';
         } else {
           els.stagingEngineBadge.className = 'engine-badge is-local';
-          els.stagingEngineBadge.textContent = 'Modo local (sin IA)';
+          els.stagingEngineBadge.textContent = 'Modo local (respaldo sin IA)';
           els.stagingSubtitle.textContent =
             'Ítems cruzados contra tu Catálogo en modo local. Confirma o asigna cualquier ítem sin match antes de guardar.';
         }
+
+        renderSynthesisAccordion(lastStagingSynthesis);
 
         if (transcriptText !== null) {
           if (transcriptText.trim()) {
@@ -7447,16 +8749,61 @@
           const card = document.createElement('div');
           card.className = 'draft-card';
 
+          const missingList = computeOrderMissingFields(draft, false);
+          const missingChipsHtml =
+            missingList.length > 0
+              ? `<div class="missing-badges-row">${missingList
+                  .map((k) => `<span class="badge-missing">${escapeHtml(FALTANTE_LABELS[k] || k)}</span>`)
+                  .join('')}</div>`
+              : '';
+
           const top = document.createElement('div');
           top.className = 'draft-card-top';
           top.innerHTML = `
-            <span class="draft-badge">Pedido #${index + 1}</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="draft-badge">Pedido #${index + 1}</span>
+              ${missingChipsHtml}
+            </div>
             <button type="button" class="btn btn-soft btn-sm" data-discard-one>Quitar</button>
           `;
           top.querySelector('[data-discard-one]').addEventListener('click', () => {
             drafts.splice(index, 1);
             renderStaging();
           });
+
+          card.appendChild(top);
+
+          // Aviso visual "Pago reportado — por confirmar" (nunca confirmado automáticamente)
+          if (draft.pagoReportado && (draft.abonoCLP || 0) === 0) {
+            const repBanner = document.createElement('div');
+            repBanner.className = 'reported-pay-banner';
+            const repAmount = draft.abonoReportadoCLP;
+            const repText = repAmount
+              ? `<strong>Pago reportado (${formatCLP(repAmount)}) — por confirmar:</strong> el cliente mencionó haber transferido este abono. Verifícalo antes de aplicarlo.`
+              : `<strong>Pago reportado — por confirmar:</strong> el cliente dijo que ya pagó/transfirió. Verifica el comprobante antes de marcar pagado.`;
+            const confirmBtnLabel = repAmount
+              ? `Confirmar abono (${formatCLP(repAmount)})`
+              : 'Confirmar pagado completo';
+
+            repBanner.innerHTML = `
+              <span>${repText}</span>
+              <button type="button" class="btn btn-emerald btn-sm" data-confirm-reported-pay>${escapeHtml(confirmBtnLabel)}</button>
+            `;
+            repBanner.querySelector('[data-confirm-reported-pay]').addEventListener('click', () => {
+              const fin = computeOrderFinancials(draft.items, draft.costoDespachoCLP || 0, 0, false);
+              if (repAmount) {
+                draft.abonoCLP = Math.min(fin.totalCLP, repAmount);
+                draft.pagado = draft.abonoCLP >= fin.totalCLP && fin.totalCLP > 0;
+              } else {
+                draft.abonoCLP = fin.totalCLP;
+                draft.pagado = true;
+              }
+              draft.pagoReportado = false;
+              renderStaging();
+              showToast('Pago confirmado en el borrador.');
+            });
+            card.appendChild(repBanner);
+          }
 
           const formEl = buildOrderFormElement(draft, `draft_${index}`);
 
@@ -7469,7 +8816,6 @@
           saveOneBtn.addEventListener('click', () => saveSingleDraft(index));
           footer.appendChild(saveOneBtn);
 
-          card.appendChild(top);
           card.appendChild(formEl);
           card.appendChild(footer);
           els.stagingList.appendChild(card);
@@ -7851,6 +9197,29 @@
 
           const isNegProfit = (order.gananciaCLP || 0) < 0;
           const waUrl = buildWhatsAppOrderUrl(order);
+          const missingFields = computeOrderMissingFields(order, true);
+          const missingWaUrl = missingFields.length > 0 ? buildMissingInfoWhatsAppUrl(order) : '';
+          const missingBadgesHtml =
+            missingFields.length > 0
+              ? missingFields
+                  .map((k) => `<span class="badge-missing">${escapeHtml(FALTANTE_LABELS[k] || k)}</span>`)
+                  .join('')
+              : '';
+
+          const reportedPayHtml =
+            order.pagoReportado && order.estadoPago !== 'Pagado'
+              ? `<div class="reported-pay-banner">
+                  <span><strong>${
+                    order.abonoReportadoCLP
+                      ? `Pago reportado (${formatCLP(order.abonoReportadoCLP)}) — por confirmar`
+                      : 'Pago reportado — por confirmar'
+                  }</strong></span>
+                  <button type="button" class="btn btn-emerald btn-sm" style="padding:4px 9px; font-size:0.74rem;" data-action="confirm-reported">
+                    ${order.abonoReportadoCLP ? `Confirmar ${formatCLP(order.abonoReportadoCLP)}` : 'Confirmar pago'}
+                  </button>
+                </div>`
+              : '';
+
           const payBtnClass =
             order.estadoPago === 'Pagado'
               ? 'active-paid'
@@ -7889,7 +9258,10 @@
                 ${escapeHtml(payBadgeText)}
               </span>
               ${order.entregado ? '<span class="badge badge-delivered">Entregado</span>' : ''}
+              ${missingBadgesHtml}
             </div>
+
+            ${reportedPayHtml}
 
             <ul class="order-products">${itemsHtml}</ul>
 
@@ -7913,20 +9285,56 @@
                 <a class="action-pill whatsapp" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" data-action="confirm-wa" title="${order.telefono ? `Enviar confirmación a ${escapeHtml(order.telefono)}` : 'Abrir WhatsApp para elegir contacto y enviar confirmación'}">
                   Confirmar WhatsApp
                 </a>
+                ${
+                  missingFields.length > 0
+                    ? `<a class="action-pill ask-missing" href="${escapeHtml(missingWaUrl)}" target="_blank" rel="noopener noreferrer" data-action="ask-missing-wa" title="Abrir WhatsApp pidiendo solo los datos faltantes">Pedir datos por WhatsApp</a>`
+                    : ''
+                }
               </div>
               <div class="order-actions-secondary">
+                <button type="button" class="action-pill update-msg" data-action="update-msg">Actualizar con mensaje</button>
                 <button type="button" class="action-pill" data-action="edit">Editar</button>
                 <button type="button" class="action-pill danger" data-action="delete">Eliminar</button>
               </div>
             </div>
           `;
 
+          const confirmRepBtn = card.querySelector('[data-action="confirm-reported"]');
+          if (confirmRepBtn) {
+            confirmRepBtn.addEventListener('click', () => {
+              const idx = orders.findIndex((o) => o.id === order.id);
+              if (idx === -1) return;
+              const nextAbono = order.abonoReportadoCLP
+                ? Math.min(order.totalCLP, Math.max(order.abonoCLP || 0, order.abonoReportadoCLP))
+                : order.totalCLP;
+              const updated = buildOrderSnapshot(
+                {
+                  ...order,
+                  abonoCLP: nextAbono,
+                  pagado: nextAbono >= order.totalCLP && order.totalCLP > 0,
+                  pagoReportado: false,
+                  abonoReportadoCLP: null,
+                },
+                order
+              );
+              orders[idx] = updated;
+              saveOrders();
+              renderAll();
+              showToast(`Pago confirmado para ${updated.cliente} (${formatCLP(updated.abonoCLP)}).`);
+            });
+          }
+
           card.querySelector('[data-action="toggle-paid"]').addEventListener('click', () => {
             const idx = orders.findIndex((o) => o.id === order.id);
             if (idx === -1) return;
             const markPaid = order.estadoPago !== 'Pagado';
             const updated = buildOrderSnapshot(
-              { ...order, abonoCLP: markPaid ? order.totalCLP : 0, pagado: markPaid },
+              {
+                ...order,
+                abonoCLP: markPaid ? order.totalCLP : 0,
+                pagado: markPaid,
+                pagoReportado: markPaid ? false : order.pagoReportado,
+              },
               order
             );
             orders[idx] = updated;
@@ -7946,6 +9354,7 @@
             showToast(order.entregado ? `Pedido de ${order.cliente} entregado.` : `Pedido de ${order.cliente} devuelto a pendientes.`);
           });
 
+          card.querySelector('[data-action="update-msg"]').addEventListener('click', () => openUpdateMsgModal(order));
           card.querySelector('[data-action="edit"]').addEventListener('click', () => openEditModal(order));
           card.querySelector('[data-action="delete"]').addEventListener('click', () => deleteOrder(order.id));
 
@@ -9242,7 +10651,7 @@
           }
 
           drafts = extracted;
-          renderStaging(payload.transcripcion || '', 'gemini');
+          renderStaging(payload.transcripcion || '', 'gemini', payload.sintesisHilo || null);
           els.stagingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
           showToast(
             extracted.length === 1
@@ -9261,10 +10670,56 @@
          AI-FIRST TEXT PARSING (POST /api/parse-text) + LOCAL FALLBACK
       ================================================================ */
       const EXAMPLE_MESSAGES = [
-        'Hola! Soy Camila Rojas (+56 9 8765 4321), te encargo 1 torta tres leches y 2 cajitas brownie para mañana a las 18:30. Despacho a Av. Irarrázaval 2450 depto 804, Ñuñoa. Ya pagué por transferencia!',
+        'Hola! Soy Camila Rojas (+56 9 8765 4321), te encargo 1 torta tres leches y 2 cajitas brownie para mañana a las 18:30. Despacho a Av. Irarrázaval 2450 depto 804, Ñuñoa. Ya te transferí 15 lucas!',
         '---',
-        '[14:15, 21/12] Matías Contreras: Hola buenas, necesito 6 empanadas de pino y 1 pie de limón para hoy a las 20:00, paso a retirar al local. Pago en efectivo al retirar.',
+        '[14:15, 21/12] Matías Contreras: Hola buenas, necesito media docena de empanadas de pino y 1 pie de limón para hoy a las 20:00, paso a retirar al local. Pago en efectivo al retirar.',
       ].join('\n\n');
+
+      function buildExampleThreadMessages() {
+        const yesterdayIso = getLocalIsoDate(-1);
+        const [, mm, dd] = yesterdayIso.split('-');
+        const tsDate = `${dd}/${mm}`;
+        return [
+          `[${tsDate}, 23:38] Valentina Muñoz: Hola!! consulta, todavía toman pedidos pa' mañana??`,
+          `[${tsDate}, 23:39] Yo: Hola Vale! Sí, alcanzamos. Qué estabas buscando?`,
+          `[${tsDate}, 23:40] Valentina Muñoz: Quería 1 torta tres leches, 2 cajitas brownie y 6 empanadas de pino`,
+          `[${tsDate}, 23:41] Yo: Uy pucha, no me queda torta tres leches, solo kuchen de frambuesa por mañana`,
+          `[${tsDate}, 23:42] Valentina Muñoz: Ya esa entonces! Y mejor súmale una más de brownie (3 en total)`,
+          `[${tsDate}, 23:43] Valentina Muñoz: Ah y al final saca las empanadas porque mi hermana ya compró jajaja`,
+          `[${tsDate}, 23:44] Yo: Perfecto, anotado! Es retiro o despacho?`,
+          `[${tsDate}, 23:45] Valentina Muñoz: Despacho xfa a Av. Irarrázaval 2450 depto 804, Ñuñoa. Tocar timbre 804, sin nueces porfa!`,
+          `[${tsDate}, 23:46] Valentina Muñoz: Mi celu es +56 9 8765 4321 por si acaso`,
+          `[${tsDate}, 23:48] Valentina Muñoz: Ya te transferí 15 lucas de abono, después te confirmo bien la hora!`,
+        ].join('\n');
+      }
+
+      function updateInputDetectBadge() {
+        if (!els.inputDetectBadge) return;
+        const text = String(els.orderInput.value || '').trim();
+        if (!text) {
+          els.inputDetectBadge.classList.remove('is-thread');
+          els.inputDetectBadge.textContent = 'Detecta solo mensaje corto o hilo de WhatsApp';
+          return;
+        }
+        if (detectInputIsThread(text)) {
+          const lineCount = text.split(/\r?\n/).filter((l) => l.trim()).length;
+          els.inputDetectBadge.classList.add('is-thread');
+          els.inputDetectBadge.textContent = `Hilo de conversación detectado (${lineCount} líneas) · Síntesis automática`;
+        } else {
+          els.inputDetectBadge.classList.remove('is-thread');
+          els.inputDetectBadge.textContent = 'Mensaje directo detectado · Listo para ordenar';
+        }
+      }
+
+      async function handleCopyOrderTemplate() {
+        const text = buildOrderTemplateText(catalog);
+        const copied = await copyTextToClipboard(text);
+        showToast(
+          copied
+            ? 'Plantilla de pedido copiada para WhatsApp (sin costos ni ganancias).'
+            : 'No se pudo copiar la plantilla.'
+        );
+      }
 
       function setParseLoading(loading) {
         els.btnParseText.disabled = loading;
@@ -9282,7 +10737,26 @@
         }
       }
 
-      async function tryParseTextWithGemini(text) {
+      function serializeOrderForApi(order) {
+        const o = buildOrderSnapshot(order, order);
+        return {
+          cliente: o.cliente,
+          telefono: o.telefono,
+          fechaEntrega: o.fechaEntrega,
+          horaEntrega: o.horaEntrega,
+          tipoEntrega: o.tipoEntrega,
+          direccion: o.direccion,
+          notas: o.notas,
+          metodoPago: o.metodoPago,
+          items: (o.items || []).map((it) => ({
+            productId: it.productId || null,
+            nombre: it.nombre || it.nombreDetectado || 'Producto',
+            cantidad: Math.max(1, Math.round(Number(it.cantidad) || 1)),
+          })),
+        };
+      }
+
+      async function tryParseTextWithGemini(text, existingOrder = null) {
         if (window.location.protocol === 'file:') {
           return { available: false, reason: 'Sin backend en archivo local.' };
         }
@@ -9293,16 +10767,21 @@
           };
         }
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 28000);
+        const timeoutId = setTimeout(() => controller.abort(), 30000);
         try {
+          const reqPayload = {
+            text,
+            catalog: getCatalogForApi(),
+            todayDate: getChileTodayIsoDate(),
+          };
+          if (existingOrder) {
+            reqPayload.existingOrder = serializeOrderForApi(existingOrder);
+          }
+
           const response = await fetch('/api/parse-text', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              text,
-              catalog: getCatalogForApi(),
-              todayDate: getChileTodayIsoDate(),
-            }),
+            body: JSON.stringify(reqPayload),
             signal: controller.signal,
           });
           clearTimeout(timeoutId);
@@ -9332,10 +10811,14 @@
             };
           }
 
-          const pedidos = Array.isArray(payload.pedidos)
-            ? payload.pedidos.map((p) => hydrateDraftFromCatalog(p, catalog))
-            : [];
-          return { available: true, pedidos };
+          const rawPedidos = Array.isArray(payload.pedidos) ? payload.pedidos : [];
+          const pedidos = rawPedidos.map((p) => hydrateDraftFromCatalog(p, catalog));
+          return {
+            available: true,
+            pedidos,
+            rawPedidos,
+            sintesisHilo: payload.sintesisHilo || null,
+          };
         } catch (err) {
           clearTimeout(timeoutId);
           const isTimeout = err && err.name === 'AbortError';
@@ -9355,7 +10838,7 @@
           showNotice(
             'info',
             'Pega un pedido primero',
-            'Escribe o pega uno o más mensajes de WhatsApp en el cuadro de arriba, o toca <strong>Probar con ejemplo</strong>.'
+            'Escribe o pega un mensaje o conversación completa de WhatsApp en el cuadro de arriba, o toca <strong>Probar con hilo real</strong>.'
           );
           els.orderInput.focus();
           return;
@@ -9363,25 +10846,25 @@
 
         setParseLoading(true);
         try {
-          // 1. Intenta primero con Gemini IA (/api/parse-text) pasando el catálogo del vendedor
+          // 1. Intenta primero con Gemini IA (/api/parse-text) en 2 etapas (síntesis + catálogo)
           const aiResult = await tryParseTextWithGemini(text);
           if (aiResult.available && Array.isArray(aiResult.pedidos) && aiResult.pedidos.length > 0) {
             drafts = aiResult.pedidos;
-            renderStaging('', 'gemini');
+            renderStaging('', 'gemini', aiResult.sintesisHilo || null);
             els.stagingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
             return;
           }
 
-          // 2. Fallback automático al extractor local parseTextToOrders (cruzando contra el catálogo)
-          const rawLocal = parseTextToOrders(text, catalog);
-          const extracted = rawLocal.map((p) => hydrateDraftFromCatalog(p, catalog));
+          // 2. Fallback automático al extractor local con soporte de hilos (cruzando contra el catálogo)
+          const localRes = parseTextWithSynthesisLocal(text, catalog);
+          const extracted = (localRes.pedidos || []).map((p) => hydrateDraftFromCatalog(p, catalog));
           if (extracted.length === 0) {
             showNotice('warn', 'No se detectaron pedidos', 'Revisa el texto ingresado e intenta nuevamente.');
             return;
           }
 
           drafts = extracted;
-          renderStaging('', 'local');
+          renderStaging('', 'local', localRes.sintesisHilo || null);
           els.stagingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
           const detailMsg = aiResult.error || aiResult.reason || 'Endpoint de IA no disponible.';
@@ -9397,6 +10880,178 @@
         } finally {
           setParseLoading(false);
         }
+      }
+
+      /* ================================================================
+         ACTUALIZAR PEDIDO EXISTENTE CON MENSAJE (DRAWER + ANTES -> DESPUÉS)
+      ================================================================ */
+      function setUpdateMsgNotice(type, text) {
+        if (!els.updateMsgNotice || !els.updateMsgNoticeText) return;
+        if (!text) {
+          els.updateMsgNotice.hidden = true;
+          els.updateMsgNoticeText.textContent = '';
+          return;
+        }
+        els.updateMsgNotice.className = `notice ${type || 'info'}`;
+        els.updateMsgNoticeText.textContent = text;
+        els.updateMsgNotice.hidden = false;
+      }
+
+      function openUpdateMsgModal(order) {
+        if (!order || !els.updateMsgModal) return;
+        const snap = buildOrderSnapshot(order, order);
+        updatingOrderId = snap.id;
+        pendingUpdatedOrder = null;
+
+        els.updateMsgOrderSummary.innerHTML = `
+          <strong>${escapeHtml(snap.cliente)}</strong> · ${escapeHtml(formatHumanDate(snap.fechaEntrega))}${snap.horaEntrega ? ` · ${escapeHtml(snap.horaEntrega)}` : ''}<br>
+          <span>${escapeHtml(formatItemsCompact(snap.items))}</span><br>
+          <span>${escapeHtml(snap.tipoEntrega)}${snap.direccion ? ` · ${escapeHtml(snap.direccion)}` : ' · Sin dirección'} · Total actual: <strong class="tabular">${formatCLP(snap.totalCLP)}</strong></span>
+        `;
+
+        els.updateMsgInput.value = '';
+        els.updateMsgDiffWrap.hidden = true;
+        els.updateMsgDiffList.innerHTML = '';
+        els.updateMsgEngineBadge.hidden = true;
+        els.updateMsgSynthesisNote.hidden = true;
+        els.updateMsgSynthesisNote.textContent = '';
+        els.btnApplyOrderUpdate.disabled = true;
+        setUpdateMsgNotice('', '');
+
+        els.updateMsgModal.hidden = false;
+        setTimeout(() => els.updateMsgInput.focus(), 40);
+      }
+
+      function closeUpdateMsgModal() {
+        if (!els.updateMsgModal) return;
+        els.updateMsgModal.hidden = true;
+        updatingOrderId = null;
+        pendingUpdatedOrder = null;
+        els.btnApplyOrderUpdate.disabled = true;
+      }
+
+      function renderUpdateMsgDiff(beforeOrder, afterOrder, engineSource, sintesisHilo) {
+        const diffs = computeOrderUpdateDiff(beforeOrder, afterOrder);
+
+        els.updateMsgEngineBadge.hidden = false;
+        if (engineSource === 'gemini') {
+          els.updateMsgEngineBadge.className = 'engine-badge ai';
+          els.updateMsgEngineBadge.textContent = 'Actualizado con IA + Catálogo';
+        } else {
+          els.updateMsgEngineBadge.className = 'engine-badge local';
+          els.updateMsgEngineBadge.textContent = 'Actualizado en modo local';
+        }
+
+        const synResumen = sintesisHilo && sintesisHilo.resumen ? String(sintesisHilo.resumen).trim() : '';
+        if (synResumen) {
+          els.updateMsgSynthesisNote.textContent = synResumen;
+          els.updateMsgSynthesisNote.hidden = false;
+        } else {
+          els.updateMsgSynthesisNote.hidden = true;
+        }
+
+        if (diffs.length === 0) {
+          els.updateMsgDiffWrap.hidden = true;
+          els.btnApplyOrderUpdate.disabled = true;
+          pendingUpdatedOrder = null;
+          setUpdateMsgNotice(
+            'warn',
+            'No detectamos cambios concretos respecto al pedido actual. Prueba ser más específico (ej. dirección, hora, producto o abono).'
+          );
+          return;
+        }
+
+        els.updateMsgDiffList.innerHTML = diffs
+          .map(
+            (d) => `
+              <div class="update-diff-row">
+                <div class="update-diff-label">${escapeHtml(d.label)}</div>
+                <div class="update-diff-values">
+                  <span class="diff-before${d.isMoney || d.isProfit ? ' tabular' : ''}">${escapeHtml(d.before)}</span>
+                  <span class="diff-arrow" aria-hidden="true">→</span>
+                  <span class="diff-after${d.isMoney || d.isProfit ? ' tabular' : ''}">${escapeHtml(d.after)}</span>
+                </div>
+              </div>
+            `
+          )
+          .join('');
+
+        pendingUpdatedOrder = afterOrder;
+        els.updateMsgDiffWrap.hidden = false;
+        els.btnApplyOrderUpdate.disabled = false;
+      }
+
+      async function handleAnalyzeOrderUpdate() {
+        const existing = orders.find((o) => o.id === updatingOrderId);
+        if (!existing) {
+          closeUpdateMsgModal();
+          return;
+        }
+        const msg = String(els.updateMsgInput.value || '').trim();
+        if (!msg) {
+          setUpdateMsgNotice('info', 'Pega primero el mensaje nuevo del cliente para comparar los cambios.');
+          els.updateMsgInput.focus();
+          return;
+        }
+
+        setUpdateMsgNotice('', '');
+        els.updateMsgDiffWrap.hidden = true;
+        els.btnApplyOrderUpdate.disabled = true;
+        els.btnAnalyzeOrderUpdate.disabled = true;
+        els.btnAnalyzeOrderUpdate.textContent = 'Analizando cambios...';
+
+        try {
+          const aiRes = await tryParseTextWithGemini(msg, existing);
+          if (aiRes.available && Array.isArray(aiRes.rawPedidos) && aiRes.rawPedidos.length > 0) {
+            const updatedOrder = mergeParsedUpdateWithExisting(existing, aiRes.rawPedidos[0], catalog);
+            renderUpdateMsgDiff(existing, updatedOrder, 'gemini', aiRes.sintesisHilo || null);
+            return;
+          }
+
+          // Fallback local determinista con existingOrder
+          const localUpd = applyLocalOrderUpdate(existing, msg, catalog);
+          renderUpdateMsgDiff(existing, localUpd.updatedOrder, 'local', localUpd.sintesisHilo || null);
+          if (aiRes.error || aiRes.reason) {
+            setUpdateMsgNotice(
+              'info',
+              `${aiRes.error || aiRes.reason} Se compararon los cambios en modo local con tu Catálogo.`
+            );
+          }
+        } finally {
+          els.btnAnalyzeOrderUpdate.disabled = false;
+          els.btnAnalyzeOrderUpdate.textContent = 'Analizar cambios';
+        }
+      }
+
+      function handleApplyOrderUpdate() {
+        if (!updatingOrderId || !pendingUpdatedOrder) return;
+        const idx = orders.findIndex((o) => o.id === updatingOrderId);
+        if (idx === -1) {
+          closeUpdateMsgModal();
+          return;
+        }
+
+        const prevOrder = orders[idx];
+        const nextOrder = buildOrderSnapshot(pendingUpdatedOrder, prevOrder);
+        orders[idx] = nextOrder;
+        saveOrders();
+        renderAll();
+        closeUpdateMsgModal();
+
+        showToast(
+          `Pedido de ${nextOrder.cliente} actualizado.`,
+          'Deshacer',
+          () => {
+            const curIdx = orders.findIndex((o) => o.id === prevOrder.id);
+            if (curIdx !== -1) {
+              orders[curIdx] = prevOrder;
+              saveOrders();
+              renderAll();
+              showToast('Cambios del pedido revertidos.');
+            }
+          },
+          6000
+        );
       }
 
       /* ================================================================
@@ -9433,6 +11088,17 @@
         if (els.btnNewManualFromCapture) {
           els.btnNewManualFromCapture.addEventListener('click', () => openEditModal(null));
         }
+
+        // WhatsApp order template buttons (Nuevo pedido + Ajustes)
+        if (els.btnCopyOrderTemplate) {
+          els.btnCopyOrderTemplate.addEventListener('click', handleCopyOrderTemplate);
+        }
+        if (els.btnSettingsCopyTemplate) {
+          els.btnSettingsCopyTemplate.addEventListener('click', handleCopyOrderTemplate);
+        }
+
+        // Live short-message vs. conversation-thread detector
+        els.orderInput.addEventListener('input', updateInputDetectBadge);
 
         // Statistics controls
         els.statsMonthInput.addEventListener('change', () => {
@@ -9571,6 +11237,19 @@
         });
 
         // Capture & staging
+        if (els.btnLoadThreadExample) {
+          els.btnLoadThreadExample.addEventListener('click', () => {
+            hideNotice();
+            if (catalog.length === 0) {
+              loadExampleCatalog(true);
+              showToast('Cargamos el catálogo de ejemplo para calcular precios y ganancias.');
+            }
+            els.orderInput.value = buildExampleThreadMessages();
+            updateInputDetectBadge();
+            handleParseText();
+          });
+        }
+
         els.btnLoadExample.addEventListener('click', () => {
           hideNotice();
           if (catalog.length === 0) {
@@ -9578,6 +11257,7 @@
             showToast('Cargamos el catálogo de ejemplo para calcular precios y ganancias.');
           }
           els.orderInput.value = EXAMPLE_MESSAGES;
+          updateInputDetectBadge();
           handleParseText();
         });
 
@@ -9592,6 +11272,7 @@
         els.btnClearInput.addEventListener('click', () => {
           if (isDictating) stopDictation();
           els.orderInput.value = '';
+          updateInputDetectBadge();
           hideNotice();
           els.orderInput.focus();
         });
@@ -9606,7 +11287,7 @@
         els.btnSaveAllDrafts.addEventListener('click', saveAllDrafts);
         els.btnDiscardAllDrafts.addEventListener('click', () => {
           drafts = [];
-          renderStaging('');
+          renderStaging('', 'local', null);
         });
 
         // Orders filters & search
@@ -9631,6 +11312,23 @@
         els.editModal.addEventListener('click', (e) => {
           if (e.target === els.editModal) closeEditModal();
         });
+
+        // Update existing order with message drawer modal
+        if (els.updateMsgModal) {
+          els.btnCloseUpdateMsgModal.addEventListener('click', closeUpdateMsgModal);
+          els.btnCancelUpdateMsg.addEventListener('click', closeUpdateMsgModal);
+          els.btnAnalyzeOrderUpdate.addEventListener('click', handleAnalyzeOrderUpdate);
+          els.btnApplyOrderUpdate.addEventListener('click', handleApplyOrderUpdate);
+          els.updateMsgInput.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+              e.preventDefault();
+              handleAnalyzeOrderUpdate();
+            }
+          });
+          els.updateMsgModal.addEventListener('click', (e) => {
+            if (e.target === els.updateMsgModal) closeUpdateMsgModal();
+          });
+        }
 
         // Summary modal
         els.btnCopySummaryTop.addEventListener('click', () => handleCopySummary('hoy'));
@@ -9670,6 +11368,7 @@
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             if (!els.confirmModal.hidden) closeConfirmModal();
+            else if (els.updateMsgModal && !els.updateMsgModal.hidden) closeUpdateMsgModal();
             else if (!els.editModal.hidden) closeEditModal();
             else if (!els.summaryModal.hidden) closeSummary();
           }
@@ -9692,6 +11391,7 @@
         orders = loadOrders();
         bindEvents();
         updateCatalogLivePreview();
+        updateInputDetectBadge();
         renderAll();
         setActiveView(resolveInitialView(), { scrollTop: false });
       }

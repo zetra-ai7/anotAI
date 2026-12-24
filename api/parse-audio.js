@@ -98,7 +98,7 @@ async function handler(req, res) {
     });
   }
 
-  const { audioBase64, mimeType, fileName, todayDate, catalog } = body;
+  const { audioBase64, mimeType, fileName, todayDate, catalog, existingOrder } = body;
 
   if (typeof audioBase64 !== 'string' || !audioBase64.trim()) {
     return res.status(400).json({
@@ -140,12 +140,14 @@ async function handler(req, res) {
   }
 
   const referenceDate = resolveReferenceDate(todayDate || body.currentDate || body.fechaHoy);
+  const cleanExisting = existingOrder && typeof existingOrder === 'object' ? existingOrder : null;
 
   const result = await callGeminiExtraction({
     apiKey,
     referenceDate,
     catalog: Array.isArray(catalog) ? catalog : [],
     sourceType: 'audio',
+    existingOrder: cleanExisting,
     parts: [
       {
         inline_data: {
@@ -154,7 +156,9 @@ async function handler(req, res) {
         },
       },
       {
-        text: 'Extrae todos los pedidos presentes en esta nota de voz, haciendo match de los productos con el catálogo (sin extraer precios ni totales), y devuélvelos en el formato JSON estricto.',
+        text: cleanExisting
+          ? 'Escucha esta nota de voz y actualiza el pedido existente (conservando lo que no cambia, sin extraer precios ni costos). Sintetiza los cambios en "sintesisHilo" y devuelve el pedido actualizado en "pedidos".'
+          : 'Escucha esta nota de voz de WhatsApp. Primero sintetiza lo acordado, correcciones y ruido en "sintesisHilo", y luego anota los pedidos definitivos cruzándolos con el catálogo en "pedidos" (sin extraer precios ni costos).',
       },
     ],
   });

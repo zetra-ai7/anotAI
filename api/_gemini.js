@@ -1,16 +1,30 @@
 /**
- * anotAI — Módulo compartido para llamadas a Gemini API (texto y audio)
+ * anotAI — Módulo compartido para llamadas a Gemini API (texto, hilos de WhatsApp y audio)
  *
- * Regla central de anotAI:
- * La IA NUNCA extrae ni inventa precios, costos ni totales de los mensajes o audios.
- * Solo detecta logística, cliente, estado de pago e ítems haciendo match con el Catálogo.
- * Todo monto en CLP se calcula de forma 100% determinista en el frontend con el Catálogo.
+ * Pipeline de 2 etapas dentro de 1 sola llamada estructurada:
+ *   Etapa 1 (sintesisHilo — Sintetizador): lee el chat completo, distingue vendedor vs. cliente,
+ *           aplica correcciones finales, cancelaciones y descarta ruido.
+ *   Etapa 2 (pedidos — Anotador de catálogo): devuelve pedidos estructurados cruzados con el catálogo,
+ *           detecta faltantes y pago/abono reportado (sin confirmar automáticamente).
+ *
+ * Regla central innegociable de anotAI:
+ * La IA NUNCA extrae ni inventa precios de venta ni costos de productos desde el chat o audio.
+ * Todo monto comercial en CLP se calcula de forma 100% determinista en el frontend con el Catálogo.
  *
  * En Vercel, los archivos con prefijo "_" dentro de api/ no se exponen como rutas HTTP.
  */
 
 const REQUEST_TIMEOUT_MS = 45000;
 const ALLOWED_METHODS = ['Transferencia', 'Efectivo', 'Débito', 'Crédito'];
+const ALLOWED_FALTANTES = [
+  'direccion',
+  'hora',
+  'fecha',
+  'telefono',
+  'cliente',
+  'abono',
+  'confirmar_producto',
+];
 const MAX_CATALOG_ITEMS = 250;
 
 function getChileTodayDate() {
@@ -66,12 +80,43 @@ function sanitizeCatalogInput(rawCatalog) {
     .filter(Boolean);
 }
 
-function buildSystemPrompt(referenceIsoDate, catalog, sourceType = 'text') {
+function sanitizeExistingOrderInput(rawOrder) {
+  if (!rawOrder || typeof rawOrder !== 'object') return null;
+  const safeStr = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const rawItems = Array.isArray(rawOrder.items) ? rawOrder.items : [];
+  const items = rawItems
+    .slice(0, 60)
+    .map((it) => {
+      if (!it || typeof it !== 'object') return null;
+      const nombre = safeStr(it.nombre || it.nombreDetectado, 120);
+      const productId = typeof it.productId === 'string' && it.productId.trim() ? it.productId.trim().slice(0, 80) : null;
+      const cantidad = Math.max(1, Math.round(Number(it.cantidad) || 1));
+      if (!nombre && !productId) return null;
+      return { productId, nombre: nombre || 'Producto', cantidad };
+    })
+    .filter(Boolean);
+
+  return {
+    cliente: safeStr(rawOrder.cliente, 120),
+    telefono: safeStr(rawOrder.telefono, 32),
+    fechaEntrega: safeStr(rawOrder.fechaEntrega, 16),
+    horaEntrega: safeStr(rawOrder.horaEntrega, 16),
+    tipoEntrega: safeStr(rawOrder.tipoEntrega, 20),
+    direccion: safeStr(rawOrder.direccion, 220),
+    notas: safeStr(rawOrder.notas, 300),
+    metodoPago: safeStr(rawOrder.metodoPago, 32),
+    abonoActualCLP: Math.max(0, Math.round(Number(rawOrder.abonoCLP) || 0)),
+    estadoPago: safeStr(rawOrder.estadoPago, 24),
+    items,
+  };
+}
+
+function buildSystemPrompt(referenceIsoDate, catalog, sourceType = 'text', existingOrder = null) {
   const humanDate = formatReferenceDateEs(referenceIsoDate);
   const sourceDesc =
     sourceType === 'audio'
       ? 'escuchar una nota de voz de WhatsApp en español chileno'
-      : 'leer uno o varios mensajes reales y desordenados de WhatsApp, Instagram DM o dictado por voz en español chileno (incluso sin signos de puntuación)';
+      : 'leer un mensaje suelto o un hilo completo de conversación de WhatsApp/Instagram (de 1 a 30+ mensajes con vendedor y cliente, ruido y correcciones) en español chileno';
 
   const catalogLines =
     catalog.length > 0
@@ -84,43 +129,62 @@ function buildSystemPrompt(referenceIsoDate, catalog, sourceType = 'text') {
           .join('\n')
       : '(El vendedor aún no tiene productos en su catálogo: devuelve productId: null para todos los ítems detectados.)';
 
+  const existingOrderBlock = existingOrder
+    ? [
+        '',
+        'MODO ACTUALIZACIÓN DE PEDIDO EXISTENTE (MUY IMPORTANTE):',
+        'El vendedor está actualizando un pedido YA GUARDADO usando un nuevo mensaje del cliente.',
+        `Pedido actual guardado: ${JSON.stringify(existingOrder)}`,
+        '- Conserva TODOS los campos e ítems del pedido actual que el mensaje nuevo NO modifique ni elimine.',
+        '- Aplica solo los cambios, agregados o correcciones que trae el mensaje nuevo (ej: agregar dirección/depto, cambiar hora o fecha, "agrega 2 alfajores", "súmale una más", "saca las empanadas", "sin nueces", "ya te transferí 15 lucas").',
+        '- Si el cliente dice "agrega 2 alfajores" y ya había 1 caja de alfajores del mismo productId, suma las cantidades (o añade el ítem si es distinto).',
+        '- Si el cliente reporta un abono nuevo ("te transferí 15 lucas"), repórtalo en abonoReportadoCLP: 15000 y pagoReportado: true (sin inventar precios).',
+        '- Devuelve en "pedidos" el pedido actualizado (1 elemento, salvo que el mensaje nuevo cree explícitamente una segunda entrega aparte) y explica en "sintesisHilo.correccionesAplicadas" qué campos cambiaron.',
+      ]
+    : [];
+
   return [
     'Eres el motor de extracción de pedidos de anotAI para pequeños negocios en Chile (pastelerías, comida casera, florerías, sushi, tiendas de Instagram).',
-    `Tu tarea es ${sourceDesc} y devolver TODOS los pedidos detectados en un JSON estricto.`,
+    `Tu tarea es ${sourceDesc} y ejecutar un PIPELINE DE 2 ETAPAS dentro de una sola respuesta JSON estricta:`,
+    '  • ETAPA 1 ("sintesisHilo" — Sintetizador): analiza la conversación completa, separa vendedor vs. cliente, descarta preguntas/ruido sin concretar y resuelve todas las correcciones finales.',
+    '  • ETAPA 2 ("pedidos" — Anotador de catálogo): convierte lo acordado en pedidos limpios usando los IDs exactos del catálogo.',
     `Fecha actual de referencia en Chile: ${referenceIsoDate} (${humanDate}).`,
     '',
-    'CATÁLOGO DEL VENDEDOR (usa estos IDs exactos para hacer match en "items"):',
+    'CATÁLOGO DEL VENDEDOR (usa estos IDs exactos en "items"):',
     catalogLines,
+    ...existingOrderBlock,
     '',
-    'REGLAS ESTRICTAS DE EXTRACCIÓN:',
-    '1. PROHIBIDO EXTRAER O INVENTAR PRECIOS, COSTOS O TOTALES:',
-    '   - NO incluyas ni calcules ningún precio, monto ni total en tu respuesta.',
-    '   - Ignora completamente cualquier precio mencionado en el mensaje ("15 lucas", "$20.000", "15k", "dos y media") así como números de calles, departamentos o teléfonos para efectos monetarios.',
-    '2. MATCH DE PRODUCTOS CON EL CATÁLOGO ("items"):',
-    '   - Cada elemento de "items" debe tener: { productId, nombreDetectado, cantidad }.',
-    '   - Si el producto pedido coincide con un producto del catálogo por su nombre o cualquiera de sus alias (tolerando plurales, tildes, diminutivos y modismos chilenos), asigna su "productId" exacto del catálogo.',
-    '   - Si el producto NO existe en el catálogo o el catálogo está vacío, devuelve productId: null, "nombreDetectado" con el nombre limpio del producto y "cantidad" (entero >= 1).',
-    '   - Interpreta cantidades habladas: "un/una" = 1, "dos" = 2, "media docena" = 6, "una docena" = 12 (salvo que el producto del catálogo ya sea una caja/docena, ej. "1 docena de alfajores" -> cantidad: 1 si el producto es "Caja de 12 alfajores").',
-    '   - No incluyas saludos, direcciones, fechas ni notas de pago dentro de "nombreDetectado".',
-    '3. DIRECCIÓN, TELÉFONO, NOTAS Y TIPO DE ENTREGA:',
-    '   - Números de calle y departamento (ej. "Av. Irarrázaval 2450 depto 804, Ñuñoa", "Av. Italia 1450 depto 302") van SOLO en "direccion".',
-    '   - Si el mensaje trae un número de teléfono o WhatsApp (ej. "+56 9 8765 4321", "987654321"), guárdalo en "telefono" (nunca en "direccion" ni en "items"). Si no aparece, devuelve "".',
-    '   - "notas": extrae instrucciones especiales, alergias, dedicatorias o indicaciones de entrega (ej. "sin nueces", "mensaje: Feliz cumple Mamá", "tocar timbre 804", "dejar en conserjería"). Si no hay notas, devuelve "".',
-    '   - "tipoEntrega": "Despacho" si mencionan envío, delivery, despacho o dirección de entrega; "Retiro" si mencionan retiro, local, tienda o pasar a buscar; null si no se menciona.',
-    '   - Si tipoEntrega es "Retiro", deja direccion: "".',
-    '4. FECHAS RELATIVAS, FECHA DEL MENSAJE Y HORA:',
-    '   - Si el mensaje incluye un encabezado con fecha de envío de WhatsApp (ej. "[14:15, 20/12] Nombre:", "[20/12/2026, 14:15] Nombre:" o "20/12/2026, 14:15 - Nombre:"), USA LA FECHA DE ESE MENSAJE como fecha base para calcular fechas relativas ("hoy" = fecha del mensaje, "mañana" = fecha del mensaje + 1 día, "pasado mañana" = fecha del mensaje + 2 días, "el viernes" = próximo viernes desde esa fecha). Ejemplo: "[14:15, 20/12] Ana: quiero 1 torta para mañana" -> fechaEntrega: "2026-12-21".',
-    '   - Si el mensaje NO trae fecha en el encabezado, usa la fecha actual de referencia en Chile indicada arriba como fecha base ("mañana" = fecha de referencia + 1 día).',
-    '   - Devuelve SIEMPRE la fecha calendario fija resultante en formato YYYY-MM-DD (nunca texto relativo como "mañana").',
-    '   - NUNCA uses la hora del encabezado de WhatsApp (ej. "14:15") como horaEntrega: esa es solo la hora en que se envió el mensaje.',
-    '   - "horaEntrega" en formato 24h HH:MM (ej. "6 de la tarde" -> "18:00"). Si no aparece, devuelve "".',
-    '   - Si no aparece fecha de entrega, devuelve fechaEntrega: "".',
-    '5. PAGO Y CLIENTE:',
-    '   - "cliente": nombre de la persona o "" si no aparece. Nunca inventes nombres.',
-    '   - "metodoPago": "Transferencia", "Efectivo", "Débito", "Crédito" o "" si no aparece.',
-    '   - "pagado": true si confirman que ya pagaron/transfirieron el total/enviaron comprobante; false si dicen explícitamente que está por pagar o pagan al recibir/retirar; null si no se menciona estado de pago.',
-    '6. MÚLTIPLES PEDIDOS:',
-    '   - Si en un mismo mensaje o audio hay varios clientes o varios pedidos distintos, devuélvelos todos como objetos separados en "pedidos".',
+    'REGLAS INNEGOCIABLES:',
+    '1. PROHIBIDO EXTRAER O INVENTAR PRECIOS DE VENTA NI COSTOS DE PRODUCTOS:',
+    '   - NO calcules ni incluyas precios de productos, subtotales ni totales comerciales.',
+    '   - Ignora precios o cotizaciones mencionados en el chat ("a cuánto la torta", "sale 26 lucas", "$15.000") y números de calle/depto/teléfono para efectos de precio.',
+    '   - EXCEPCIÓN ÚNICA (pago reportado): si el cliente reporta explícitamente haber transferido/abonado un monto ("te transferí 15 lucas", "aboné 10k", "mandé $8.500"), guarda ese entero en "abonoReportadoCLP" y pon "pagoReportado": true. Si dice "ya transferí" o "te mandé comprobante" sin monto, pon abonoReportadoCLP: null y pagoReportado: true. Si no reporta pago, pon abonoReportadoCLP: null y pagoReportado: false. Esto es SOLO un reporte para que el vendedor verifique en su banco (nunca un precio ni pago confirmado automático).',
+    '2. ETAPA 1 — SÍNTESIS DEL HILO ("sintesisHilo"):',
+    '   - "resumen": 1 a 2 frases claras con lo que realmente quedó acordado.',
+    '   - "correccionesAplicadas": lista breve de cambios/correcciones aplicadas (ej. "Vendedor sin tres leches; cliente eligió manjar", "Cambió de 1 a 2 cajas de brownies", "Descartó empanadas"). Si no hubo cambios, [].',
+    '   - "ruidoDescartado": lista breve de saludos, consultas sin concretar o preguntas descartadas (ej. "Preguntó por torta de lúcuma", "Consultó precio de despacho"). Si no hubo ruido relevante, [].',
+    '3. CASOS BORDE CHILENOS EN HILOS DE WHATSAPP:',
+    '   - VENDEDOR vs. CLIENTE: distingue quién vende y quién compra. Si el vendedor dice "no me queda tres leches, solo manjar" o "se agotaron las empanadas" y el cliente responde "ya esa entonces" o "dale con manjar", anota SOLO lo disponible que el cliente aceptó.',
+    '   - CORRECCIONES FINALES Y SUMAS RELATIVAS: aplica siempre la última intención confirmada: "mejor 2 en vez de 1" -> cantidad 2; "súmale una más" / "agrégale otra" -> suma +1 a la cantidad previa; "al final saca las empanadas" / "sin las empanadas mejor" -> elimina ese ítem; "la grande en vez de la chica" -> conserva solo la versión final.',
+    '   - MODISMOS DE CANTIDAD CHILENOS: "un/una" = 1, "un par" = 2, "dos" = 2, "media docena" = 6, "una docena" = 12 (salvo que el producto del catálogo ya sea una caja/docena, ej. "1 docena de alfajores" -> cantidad: 1 si el producto es "Caja de 12 alfajores"), "2 cajitas" = 2, "un cuarto" = 1 (conserva "un cuarto" en nombreDetectado si aplica).',
+    '   - MÚLTIPLES ENTREGAS DEL MISMO CLIENTE: si un mismo cliente pide dos entregas en fechas distintas O a direcciones distintas (ej. "una torta para hoy a mi casa y otra para el viernes a la oficina"), sepáralas como objetos distintos en "pedidos". Si varios mensajes corresponden a la misma entrega del mismo cliente, júntalos en 1 solo pedido.',
+    '4. MATCH DE PRODUCTOS CON EL CATÁLOGO ("items"):',
+    '   - Cada ítem: { productId, nombreDetectado, cantidad }.',
+    '   - Si coincide con un producto del catálogo por nombre o alias (tolerando plurales, tildes, diminutivos y errores de tipeo), asigna su "productId" exacto.',
+    '   - Si NO está en el catálogo o hay ambigüedad, devuelve productId: null, "nombreDetectado" limpio y agrega "confirmar_producto" en "faltantes".',
+    '5. TIMESTAMPS, FECHAS RELATIVAS Y HORA:',
+    '   - Si el mensaje/hilo trae timestamps de WhatsApp (ej. "[22/12, 23:40] Camila:", "[14:15, 20/12] Ana:", "22/12/2026, 23:40 - Camila:"), USA LA FECHA DE ESE MENSAJE como fecha base para resolver expresiones relativas ("hoy" = fecha del mensaje, "mañana" / "pa\' mañana" = fecha del mensaje + 1 día, incluso si fue escrito a las 23:40 del día anterior; "pasado mañana" = fecha del mensaje + 2 días). Ejemplo: "[22/12, 23:40] Camila: lo quiero pa\' mañana" -> fechaEntrega: "2026-12-23", NO el día en que se pegó el chat.',
+    '   - Si NO trae fecha en el encabezado, usa la fecha actual de referencia en Chile como base.',
+    '   - Devuelve SIEMPRE fecha calendario fija YYYY-MM-DD (o "" si no aparece).',
+    '   - NUNCA uses la hora del encabezado de WhatsApp (ej. "23:40") como horaEntrega.',
+    '   - "horaEntrega" en formato 24h HH:MM (ej. "6 y media de la tarde" -> "18:30") o "" si no aparece.',
+    '6. DIRECCIÓN, TELÉFONO, NOTAS, ENTREGA Y FALTANTES:',
+    '   - Números de calle y departamento (ej. "Av. Italia 1450 depto 302", "Av. Irarrázaval 2450 depto 804, Ñuñoa") van SOLO en "direccion".',
+    '   - "telefono": teléfono/WhatsApp del cliente si aparece, si no "".',
+    '   - "notas": alergias, dedicatorias, timbre, conserjería, sabores especiales, etc. Si no hay, "".',
+    '   - "tipoEntrega": "Despacho" o "Retiro" (o null si no se menciona). Si es "Retiro", deja direccion: "".',
+    '   - "metodoPago": "Transferencia", "Efectivo", "Débito", "Crédito" o null si no se menciona.',
+    '   - "faltantes": array usando SOLO los valores permitidos ("direccion", "hora", "fecha", "telefono", "cliente", "abono", "confirmar_producto") para señalar datos clave que realmente falten (ej. "direccion" si es Despacho sin dirección, "hora" si no indicó hora, "fecha" si no indicó día, "confirmar_producto" si algún ítem no hizo match). No inventes datos faltantes.',
     sourceType === 'audio'
       ? '7. Incluye una "transcripcion" fiel del audio en español.'
       : '7. Devuelve "transcripcion": "" para entradas de texto.',
@@ -133,26 +197,71 @@ const RESPONSE_SCHEMA = {
   properties: {
     transcripcion: {
       type: 'STRING',
-      description: 'Transcripción del audio (o cadena vacía si el origen fue texto).',
+      description: 'Transcripción fiel del audio o cadena vacía si el origen fue texto.',
+    },
+    sintesisHilo: {
+      type: 'OBJECT',
+      description: 'Etapa 1 (Sintetizador): resumen de lo realmente acordado, correcciones aplicadas y ruido descartado.',
+      properties: {
+        resumen: {
+          type: 'STRING',
+          description: 'Resumen breve en 1-2 frases de lo que realmente quedó confirmado.',
+        },
+        correccionesAplicadas: {
+          type: 'ARRAY',
+          items: { type: 'STRING' },
+          description: 'Cambios, reemplazos por stock o correcciones finales aplicadas.',
+        },
+        ruidoDescartado: {
+          type: 'ARRAY',
+          items: { type: 'STRING' },
+          description: 'Consultas no concretadas, precios preguntados o mensajes descartados.',
+        },
+      },
+      required: ['resumen', 'correccionesAplicadas', 'ruidoDescartado'],
     },
     pedidos: {
       type: 'ARRAY',
-      description: 'Lista de pedidos detectados (sin precios ni totales).',
+      description: 'Etapa 2 (Anotador de catálogo): lista de pedidos estructurados sin precios ni costos.',
       items: {
         type: 'OBJECT',
         properties: {
           cliente: { type: 'STRING', description: 'Nombre del cliente o "" si no aparece' },
           telefono: { type: 'STRING', description: 'Teléfono del cliente (ej. +56 9 8765 4321) o "" si no aparece' },
-          fechaEntrega: { type: 'STRING', description: 'Formato YYYY-MM-DD o "" si no aparece' },
-          horaEntrega: { type: 'STRING', description: 'Formato HH:MM o "" si no aparece' },
+          fechaEntrega: { type: 'STRING', description: 'Fecha fija YYYY-MM-DD o "" si no aparece' },
+          horaEntrega: { type: 'STRING', description: 'Hora 24h HH:MM o "" si no aparece' },
           tipoEntrega: { type: 'STRING', enum: ['Retiro', 'Despacho'], nullable: true },
           direccion: { type: 'STRING', description: 'Dirección y comuna o "" si no aplica/no aparece' },
-          notas: { type: 'STRING', description: 'Notas del pedido (ej. sin nueces, dedicatoria, timbre) o "" si no hay' },
-          metodoPago: { type: 'STRING', description: 'Transferencia, Efectivo, Débito, Crédito o ""' },
-          pagado: {
-            type: 'BOOLEAN',
+          notas: { type: 'STRING', description: 'Notas especiales del pedido o "" si no hay' },
+          metodoPago: {
+            type: 'STRING',
+            enum: ['Transferencia', 'Efectivo', 'Débito', 'Crédito'],
             nullable: true,
-            description: 'true si ya pagó, false si está por pagar, null si no se menciona',
+          },
+          abonoReportadoCLP: {
+            type: 'INTEGER',
+            nullable: true,
+            description: 'Monto en CLP que el cliente dice haber transferido/abonado (nunca un precio de producto), o null',
+          },
+          pagoReportado: {
+            type: 'BOOLEAN',
+            description: 'true si el cliente reporta haber transferido o pagado (por confirmar por el vendedor), false si no',
+          },
+          faltantes: {
+            type: 'ARRAY',
+            items: {
+              type: 'STRING',
+              enum: [
+                'direccion',
+                'hora',
+                'fecha',
+                'telefono',
+                'cliente',
+                'abono',
+                'confirmar_producto',
+              ],
+            },
+            description: 'Lista de datos clave faltantes detectados en el pedido',
           },
           items: {
             type: 'ARRAY',
@@ -180,14 +289,40 @@ const RESPONSE_SCHEMA = {
           'direccion',
           'notas',
           'metodoPago',
-          'pagado',
+          'abonoReportadoCLP',
+          'pagoReportado',
+          'faltantes',
           'items',
         ],
       },
     },
   },
-  required: ['transcripcion', 'pedidos'],
+  required: ['transcripcion', 'sintesisHilo', 'pedidos'],
 };
+
+function sanitizeSynthesis(raw) {
+  const safeList = (arr) =>
+    Array.isArray(arr)
+      ? arr
+          .map((s) => (typeof s === 'string' ? s.trim().slice(0, 180) : ''))
+          .filter(Boolean)
+          .slice(0, 10)
+      : [];
+
+  if (!raw || typeof raw !== 'object') {
+    return {
+      resumen: '',
+      correccionesAplicadas: [],
+      ruidoDescartado: [],
+    };
+  }
+
+  return {
+    resumen: typeof raw.resumen === 'string' ? raw.resumen.trim().slice(0, 420) : '',
+    correccionesAplicadas: safeList(raw.correccionesAplicadas),
+    ruidoDescartado: safeList(raw.ruidoDescartado),
+  };
+}
 
 function sanitizeOrder(raw, validCatalogIds = new Set()) {
   const safeStr = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -248,7 +383,7 @@ function sanitizeOrder(raw, validCatalogIds = new Set()) {
   let metodoPago = '';
   if (metodoRaw && !/^(?:por\s+definir|no\s+especificado|ninguno|n\/a|null)$/i.test(metodoRaw)) {
     metodoPago =
-      ALLOWED_METHODS.find((m) => m.toLowerCase() === metodoRaw.toLowerCase()) || metodoRaw;
+      ALLOWED_METHODS.find((m) => m.toLowerCase() === metodoRaw.toLowerCase()) || '';
   }
 
   const rawClient = safeStr(raw && raw.cliente);
@@ -270,11 +405,39 @@ function sanitizeOrder(raw, validCatalogIds = new Set()) {
       ? rawNotes.slice(0, 300)
       : '';
 
-  let pagado = null;
-  if (raw && raw.pagado === true) pagado = true;
-  else if (raw && raw.pagado === false) pagado = false;
+  // Solo pago/abono reportado por el cliente (nunca precio ni pagado confirmado automático)
+  let abonoReportadoCLP = null;
+  if (raw && raw.abonoReportadoCLP !== null && raw.abonoReportadoCLP !== undefined && raw.abonoReportadoCLP !== '') {
+    const parsedAbono = Math.round(Number(raw.abonoReportadoCLP));
+    if (Number.isFinite(parsedAbono) && parsedAbono > 0 && parsedAbono <= 50000000) {
+      abonoReportadoCLP = parsedAbono;
+    }
+  }
 
-  // Regla central: nunca devolver totalCLP, costoTotalCLP, costoDespachoCLP, abonoCLP ni precios desde la IA.
+  const pagoReportado = Boolean(
+    (raw && raw.pagoReportado === true) ||
+      (raw && raw.pagado === true) ||
+      (abonoReportadoCLP !== null && abonoReportadoCLP > 0)
+  );
+
+  const rawFaltantes = Array.isArray(raw && raw.faltantes) ? raw.faltantes : [];
+  const faltantesSet = new Set();
+  for (const f of rawFaltantes) {
+    const clean = safeStr(f).toLowerCase();
+    if (ALLOWED_FALTANTES.includes(clean)) faltantesSet.add(clean);
+  }
+  // Saneamiento determinista de faltantes coherentes con los campos extraídos
+  if (tipoEntrega === 'Despacho' && !direccion) faltantesSet.add('direccion');
+  if (tipoEntrega === 'Retiro' || direccion) faltantesSet.delete('direccion');
+  if (!horaEntrega) faltantesSet.add('hora');
+  else faltantesSet.delete('hora');
+  if (!fechaEntrega) faltantesSet.add('fecha');
+  else faltantesSet.delete('fecha');
+  if (!cliente) faltantesSet.add('cliente');
+  else faltantesSet.delete('cliente');
+  if (items.some((it) => !it.productId)) faltantesSet.add('confirmar_producto');
+
+  // Regla central: nunca devolver totalCLP, costoTotalCLP, costoDespachoCLP ni precios desde la IA.
   return {
     cliente,
     telefono,
@@ -284,7 +447,9 @@ function sanitizeOrder(raw, validCatalogIds = new Set()) {
     direccion: tipoEntrega === 'Retiro' ? '' : direccion,
     notas,
     metodoPago,
-    pagado,
+    abonoReportadoCLP,
+    pagoReportado,
+    faltantes: Array.from(faltantesSet),
     items,
   };
 }
@@ -301,9 +466,11 @@ async function callGeminiExtraction({
   referenceDate,
   catalog = [],
   sourceType = 'text',
+  existingOrder = null,
 }) {
   const cleanCatalog = sanitizeCatalogInput(catalog);
   const validCatalogIds = new Set(cleanCatalog.map((p) => p.id));
+  const cleanExistingOrder = sanitizeExistingOrderInput(existingOrder);
 
   const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -323,7 +490,7 @@ async function callGeminiExtraction({
 
   const payload = {
     system_instruction: {
-      parts: [{ text: buildSystemPrompt(referenceDate, cleanCatalog, sourceType) }],
+      parts: [{ text: buildSystemPrompt(referenceDate, cleanCatalog, sourceType, cleanExistingOrder) }],
     },
     contents: [
       {
@@ -436,6 +603,7 @@ async function callGeminiExtraction({
         ? parsed.pedidos
         : [];
 
+    const sintesisHilo = sanitizeSynthesis(parsed && parsed.sintesisHilo);
     const pedidos = rawPedidos.map((item) => sanitizeOrder(item, validCatalogIds));
 
     return {
@@ -443,6 +611,7 @@ async function callGeminiExtraction({
       body: {
         engine: 'gemini',
         transcripcion: typeof parsed.transcripcion === 'string' ? parsed.transcripcion.trim() : '',
+        sintesisHilo,
         pedidos,
         ...(pedidos.length === 0
           ? {
@@ -476,8 +645,11 @@ async function callGeminiExtraction({
 module.exports = {
   getChileTodayDate,
   sanitizeCatalogInput,
+  sanitizeExistingOrderInput,
+  sanitizeSynthesis,
   buildSystemPrompt,
   RESPONSE_SCHEMA,
+  ALLOWED_FALTANTES,
   sanitizeOrder,
   resolveReferenceDate,
   callGeminiExtraction,

@@ -74,15 +74,21 @@ async function handler(req, res) {
 
   const referenceDate = resolveReferenceDate(body.todayDate || body.currentDate || body.fechaHoy);
   const catalog = Array.isArray(body.catalog) ? body.catalog : [];
+  const existingOrder = body.existingOrder && typeof body.existingOrder === 'object' ? body.existingOrder : null;
+
+  const userInstruction = existingOrder
+    ? `Aplica el siguiente mensaje/hilo nuevo de WhatsApp para actualizar el pedido existente (conservando lo que no cambia, sin extraer precios ni costos), sintetiza primero qué cambió en "sintesisHilo" y devuelve el pedido actualizado en "pedidos":\n\n"""\n${text}\n"""`
+    : `Analiza el siguiente mensaje o hilo completo de conversación de WhatsApp/Instagram/dictado. Primero sintetiza lo realmente acordado, las correcciones aplicadas y el ruido descartado en "sintesisHilo", y luego anota los pedidos definitivos cruzándolos con el catálogo en "pedidos" (sin extraer precios ni costos):\n\n"""\n${text}\n"""`;
 
   const result = await callGeminiExtraction({
     apiKey,
     referenceDate,
     catalog,
     sourceType: 'text',
+    existingOrder,
     parts: [
       {
-        text: `Extrae todos los pedidos presentes en el siguiente texto de WhatsApp/Instagram/dictado, haciendo match de los productos con el catálogo (sin extraer precios ni totales), y devuélvelos en el formato JSON estricto:\n\n"""\n${text}\n"""`,
+        text: userInstruction,
       },
     ],
   });

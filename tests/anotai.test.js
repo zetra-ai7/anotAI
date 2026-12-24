@@ -10,16 +10,18 @@ const parseTextHandler = require('../api/parse-text.js');
 const parseAudioHandler = require('../api/parse-audio.js');
 
 const EXPECTED_API_ORDER_KEYS = [
+  'abonoReportadoCLP',
   'cliente',
-  'telefono',
+  'direccion',
+  'faltantes',
   'fechaEntrega',
   'horaEntrega',
-  'tipoEntrega',
-  'direccion',
-  'notas',
-  'metodoPago',
-  'pagado',
   'items',
+  'metodoPago',
+  'notas',
+  'pagoReportado',
+  'telefono',
+  'tipoEntrega',
 ].sort();
 
 function assertNoEmptyEnumValues(node, pathLabel = 'responseSchema') {
@@ -125,7 +127,7 @@ function loadFrontendEngine() {
   assert.ok(idx > 0, 'Debe existir la sección DOM REFERENCES');
   const code =
     scriptMatch[1].slice(0, idx) +
-    '\nmodule.exports = { EXAMPLE_CATALOG, parseTextToOrders, hydrateDraftFromCatalog, buildOrderSnapshot, computeOrderFinancials, computeUnitMetrics, matchCatalogProduct, buildWhatsAppSummary, normalizeChileanPhoneForWa, buildOrderWhatsAppConfirmation, buildWhatsAppOrderUrl, buildProductionSummary, buildOrdersCsv, buildBackupPayload, parseBackupPayload, getLocalIsoDate, addDaysToIsoDate, formatHumanDate, parseBulkCatalogText, mergeCatalogProducts, formatCatalogAsText, shiftYearMonth, computePercentChange, computeMarginPointsDelta, aggregateOrdersMetrics, computeStatisticsReport, generateSample60DayOrders };';
+    '\nmodule.exports = { EXAMPLE_CATALOG, parseTextToOrders, parseTextWithSynthesisLocal, parseWhatsAppThreadLocal, detectInputIsThread, extractReportedAbonoCLP, hydrateDraftFromCatalog, buildOrderSnapshot, computeOrderFinancials, computeUnitMetrics, matchCatalogProduct, mergeParsedUpdateWithExisting, applyLocalOrderUpdate, computeOrderUpdateDiff, computeOrderMissingFields, buildMissingInfoWhatsAppMessage, buildMissingInfoWhatsAppUrl, buildOrderTemplateText, buildWhatsAppSummary, normalizeChileanPhoneForWa, buildOrderWhatsAppConfirmation, buildWhatsAppOrderUrl, buildProductionSummary, buildOrdersCsv, buildBackupPayload, parseBackupPayload, getLocalIsoDate, addDaysToIsoDate, formatHumanDate, parseBulkCatalogText, mergeCatalogProducts, formatCatalogAsText, shiftYearMonth, computePercentChange, computeMarginPointsDelta, aggregateOrdersMetrics, computeStatisticsReport, generateSample60DayOrders };';
   const sandbox = {
     module: { exports: {} },
     console,
@@ -214,11 +216,16 @@ test('api/parse-text.js — valida texto vacío, no-string, JSON inválido y lí
   }
 });
 
-test('api/parse-text.js — hace match contra catálogo, sanitiza IDs inventados y NUNCA devuelve precios ni totales', async () => {
+test('api/parse-text.js — hace match contra catálogo, sanitiza IDs inventados, devuelve sintesisHilo y NUNCA precios ni totales', async () => {
   const prev = process.env.GEMINI_API_KEY;
   process.env.GEMINI_API_KEY = 'test-key-only';
   const mock = mockGeminiSuccess({
     transcripcion: '',
+    sintesisHilo: {
+      resumen: 'Camila Rojas pidió 1 torta tres leches, 2 cajitas brownie y 3 galletas sorpresa con despacho.',
+      correccionesAplicadas: [],
+      ruidoDescartado: ['mención informal de monto aproximado'],
+    },
     pedidos: [
       {
         cliente: 'Camila Rojas',
@@ -229,10 +236,12 @@ test('api/parse-text.js — hace match contra catálogo, sanitiza IDs inventados
         direccion: 'Av. Irarrázaval 2450 depto 804, Ñuñoa',
         notas: 'sin nueces · tocar timbre 804',
         metodoPago: 'Transferencia',
-        pagado: true,
+        abonoReportadoCLP: 10000,
+        pagoReportado: true,
+        faltantes: ['confirmar_producto'],
         totalCLP: 999999, // incluso si el modelo intenta colar un precio, sanitizeOrder lo descarta
         costoDespachoCLP: 5000, // también descartado
-        abonoCLP: 10000, // también descartado
+        abonoCLP: 10000, // también descartado (nunca auto-confirma abonoCLP)
         items: [
           { productId: 'cat_torta_tres_leches', nombreDetectado: 'torta tres leches', cantidad: 1 },
           { productId: 'cat_brownies_6', nombreDetectado: 'cajitas brownie', cantidad: 2 },
@@ -259,6 +268,7 @@ test('api/parse-text.js — hace match contra catálogo, sanitiza IDs inventados
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.engine, 'gemini');
     assert.equal(res.body.pedidos.length, 1);
+    assert.ok(res.body.sintesisHilo && typeof res.body.sintesisHilo.resumen === 'string');
 
     const p = res.body.pedidos[0];
     assert.deepEqual(Object.keys(p).sort(), EXPECTED_API_ORDER_KEYS);
@@ -266,25 +276,34 @@ test('api/parse-text.js — hace match contra catálogo, sanitiza IDs inventados
     assert.equal('costoTotalCLP' in p, false);
     assert.equal('costoDespachoCLP' in p, false);
     assert.equal('abonoCLP' in p, false);
+    assert.equal('pagado' in p, false);
     assert.equal(p.cliente, 'Camila Rojas');
     assert.equal(p.telefono, '+56 9 8765 4321');
     assert.equal(p.notas, 'sin nueces · tocar timbre 804');
     assert.equal(p.direccion, 'Av. Irarrázaval 2450 depto 804, Ñuñoa');
+    assert.equal(p.abonoReportadoCLP, 10000);
+    assert.equal(p.pagoReportado, true);
+    assert.deepEqual(p.faltantes, ['confirmar_producto']);
     assert.equal(p.items.length, 3);
     assert.equal(p.items[0].productId, 'cat_torta_tres_leches');
     assert.equal(p.items[1].productId, 'cat_brownies_6');
     assert.equal(p.items[2].productId, null); // ID alucinado saneado a null
 
-    // Verifica configuración de llamada a Gemini (gemini-3.5-flash-lite y esquema sin enums vacíos)
+    // Verifica configuración de llamada a Gemini (gemini-3.5-flash-lite, 2 etapas en orden y sin enums vacíos)
     const call = mock.calls[0];
     assert.match(call.url, /models\/gemini-3\.5-flash-lite:generateContent$/);
     assert.equal(call.init.headers['x-goog-api-key'], 'test-key-only');
     assert.equal(call.body.generationConfig.responseMimeType, 'application/json');
     assert.equal('temperature' in call.body.generationConfig, false);
     assert.equal('thinkingConfig' in call.body.generationConfig, false);
-    assertNoEmptyEnumValues(call.body.generationConfig.responseSchema);
-    const tipoSchema =
-      call.body.generationConfig.responseSchema.properties.pedidos.items.properties.tipoEntrega;
+    const schema = call.body.generationConfig.responseSchema;
+    assertNoEmptyEnumValues(schema);
+    const schemaKeys = Object.keys(schema.properties);
+    assert.ok(
+      schemaKeys.indexOf('sintesisHilo') < schemaKeys.indexOf('pedidos'),
+      'sintesisHilo debe ir antes de pedidos en responseSchema'
+    );
+    const tipoSchema = schema.properties.pedidos.items.properties.tipoEntrega;
     assert.deepEqual(tipoSchema.enum, ['Retiro', 'Despacho']);
     assert.equal(tipoSchema.nullable, true);
     const sysPrompt = call.body.system_instruction.parts[0].text;
@@ -347,6 +366,11 @@ test('api/parse-audio.js — normaliza .opus a audio/ogg, extrae telefono/notas 
   process.env.GEMINI_API_KEY = 'test-key-only';
   const mock = mockGeminiSuccess({
     transcripcion: 'Hola soy Diego, mi celu es 987654321, quiero dos cajitas brownie sin nueces retiro hoy en efectivo',
+    sintesisHilo: {
+      resumen: 'Diego encargó 2 cajitas brownie sin nueces con retiro hoy.',
+      correccionesAplicadas: [],
+      ruidoDescartado: [],
+    },
     pedidos: [
       {
         cliente: 'Diego',
@@ -357,7 +381,9 @@ test('api/parse-audio.js — normaliza .opus a audio/ogg, extrae telefono/notas 
         direccion: '',
         notas: 'sin nueces',
         metodoPago: 'Efectivo',
-        pagado: null,
+        abonoReportadoCLP: null,
+        pagoReportado: false,
+        faltantes: ['hora'],
         items: [{ productId: 'cat_brownies_6', nombreDetectado: 'cajitas brownie', cantidad: 2 }],
       },
     ],
@@ -386,7 +412,9 @@ test('api/parse-audio.js — normaliza .opus a audio/ogg, extrae telefono/notas 
     assert.deepEqual(Object.keys(resAudio.body.pedidos[0]).sort(), EXPECTED_API_ORDER_KEYS);
     assert.equal(resAudio.body.pedidos[0].telefono, '987654321');
     assert.equal(resAudio.body.pedidos[0].notas, 'sin nueces');
-    assert.equal(resAudio.body.pedidos[0].pagado, null);
+    assert.equal(resAudio.body.pedidos[0].pagoReportado, false);
+    assert.equal(resAudio.body.pedidos[0].abonoReportadoCLP, null);
+    assert.deepEqual(resAudio.body.pedidos[0].faltantes, ['hora']);
     assert.equal(resAudio.body.pedidos[0].items[0].productId, 'cat_brownies_6');
   } finally {
     mock.restore();
@@ -398,7 +426,7 @@ test('api/parse-audio.js — normaliza .opus a audio/ogg, extrae telefono/notas 
 /* ============================================================================
    3. CASOS CHILENOS DETERMINISTAS, SNAPSHOT INMUTABLE Y PRIVACIDAD WHATSAPP
 ============================================================================ */
-test('Frontend determinista — Av. Irarrázaval 2450 depto 804 + teléfono + "10 lucas" ignora plata del mensaje y calcula TODO desde el Catálogo', () => {
+test('Frontend determinista — Av. Irarrázaval 2450 depto 804 + teléfono + "10 lucas" ignora plata como precio, marca pagoReportado (sin auto-confirmar) y calcula TODO desde el Catálogo', () => {
   const engine = loadFrontendEngine();
   const catalogCopy = SAMPLE_CATALOG.map((p) => ({ ...p }));
 
@@ -414,10 +442,10 @@ test('Frontend determinista — Av. Irarrázaval 2450 depto 804 + teléfono + "1
   assert.equal(raw.tipoEntrega, 'Despacho');
   assert.equal(raw.horaEntrega, '18:30');
   assert.equal(raw.metodoPago, 'Transferencia');
-  assert.equal(raw.pagado, true);
+  assert.equal(raw.pagoReportado, true);
   assert.equal('totalCLP' in raw, false); // El parser NUNCA extrae precios
 
-  // Hidrata precios y costos 100% desde el catálogo
+  // Hidrata precios y costos 100% desde el catálogo (nunca auto-confirma pagado: true)
   const draft = engine.hydrateDraftFromCatalog(raw, catalogCopy);
   const savedOrder = engine.buildOrderSnapshot(draft);
 
@@ -427,6 +455,9 @@ test('Frontend determinista — Av. Irarrázaval 2450 depto 804 + teléfono + "1
   assert.equal(savedOrder.costoTotalCLP, 18300);
   assert.equal(savedOrder.gananciaCLP, 24700);
   assert.equal(savedOrder.margenPct, 57.4);
+  assert.equal(savedOrder.pagoReportado, true);
+  assert.equal(savedOrder.pagado, false); // Requiere confirmación explícita del vendedor
+  assert.equal(savedOrder.abonoCLP, 0);
 
   // Inmutabilidad del snapshot: editar el catálogo DESPUÉS no debe alterar el pedido guardado
   catalogCopy[0].precioCLP = 35000;
@@ -514,7 +545,8 @@ test('Respaldo local — bloque desafiante de 3 pedidos chilenos mal escritos si
   assert.equal(o1.tipoEntrega, 'Despacho');
   assert.match(o1.direccion, /av irarrazaval 2450 dpto 804 ñuñoa/i);
   assert.equal(o1.metodoPago, 'Transferencia');
-  assert.equal(o1.pagado, true);
+  assert.equal(o1.pagoReportado, true);
+  assert.equal(o1.pagado, false);
   assert.equal(o1.items.length, 2);
   assert.equal(o1.items[0].productId, 'cat_torta_tres_leches');
   assert.equal(o1.items[0].cantidad, 1);
@@ -1102,6 +1134,325 @@ test('Estadísticas — generador de historial de ejemplo (60 días) cubre vario
   // Confirmar que ningún valor serializado contiene NaN ni Infinity
   const serialized = JSON.stringify(report);
   assert.doesNotMatch(serialized, /NaN|Infinity/);
+});
+
+/* ============================================================================
+   6. HILOS COMPLETOS DE WHATSAPP, ACTUALIZACIÓN CON DIFF Y ACELERADORES 1-CLIC
+============================================================================ */
+test('Hilo chileno real — vendedor sin stock ("no queda X, solo Y"), "súmale una más", cancelación, timestamp cruzando medianoche y abonoReportadoCLP sin confundir con precio', () => {
+  const engine = loadFrontendEngine();
+  const cat = engine.EXAMPLE_CATALOG.map((p) => ({ ...p }));
+
+  const thread = [
+    `[22/12, 23:38] Valentina Muñoz: Hola!! consulta, todavía toman pedidos pa' mañana??`,
+    `[22/12, 23:39] Yo: Hola Vale! Sí alcanzamos, qué buscabas?`,
+    `[22/12, 23:40] Valentina Muñoz: Quería 1 torta tres leches, 2 cajitas brownie y 6 empanadas de pino`,
+    `[22/12, 23:41] Yo: Pucha, no me queda torta tres leches, solo kuchen de frambuesa por mañana`,
+    `[22/12, 23:42] Valentina Muñoz: Ya esa entonces! Y mejor súmale una más de brownie`,
+    `[22/12, 23:43] Valentina Muñoz: Al final saca las empanadas porque mi hermana ya compró jajaja`,
+    `[22/12, 23:45] Valentina Muñoz: Despacho a Av. Irarrázaval 2450 depto 804, Ñuñoa. Tocar timbre 804, sin nueces!`,
+    `[22/12, 23:46] Valentina Muñoz: Mi celu es +56 9 8765 4321`,
+    `[22/12, 23:48] Valentina Muñoz: Ya te transferí 15 lucas de abono, después te confirmo la hora!`,
+  ].join('\n');
+
+  assert.equal(engine.detectInputIsThread(thread), true);
+
+  // Aunque hoy ya sea 2026-12-23, el mensaje fue escrito el 22/12 a las 23:40 diciendo "pa' mañana" -> fecha FIJA 2026-12-23!
+  const result = engine.parseTextWithSynthesisLocal(thread, cat, '2026-12-23');
+  assert.ok(result.sintesisHilo);
+  assert.ok(result.sintesisHilo.correccionesAplicadas.length >= 2, 'Debe registrar correcciones aplicadas en sintesisHilo');
+  assert.equal(result.pedidos.length, 1);
+
+  const raw = result.pedidos[0];
+  assert.equal(raw.cliente, 'Valentina Muñoz');
+  assert.equal(raw.telefono, '+56 9 8765 4321');
+  assert.equal(raw.fechaEntrega, '2026-12-23'); // 22/12 + 1 día, NO 24/12
+  assert.equal(raw.horaEntrega, '');
+  assert.equal(raw.tipoEntrega, 'Despacho');
+  assert.match(raw.direccion, /Av\. Irarrázaval 2450 depto 804, Ñuñoa/i);
+  assert.equal(raw.abonoReportadoCLP, 15000);
+  assert.equal(raw.pagoReportado, true);
+  assert.ok(raw.faltantes.includes('hora'), 'Debe marcar hora como dato faltante');
+
+  const draft = engine.hydrateDraftFromCatalog(raw, cat);
+  const saved = engine.buildOrderSnapshot(draft);
+
+  // Productos finales esperados:
+  // - 1× Kuchen de frambuesa ($15.500 / costo $6.800) — reemplazó torta tres leches agotada
+  // - 3× Caja de 6 brownies ($8.500 c/u = $25.500 / costo $3.400 c/u = $10.200) — 2 + "súmale una más"
+  // - Empanadas de pino -> eliminadas ("al final saca las empanadas")
+  assert.equal(saved.items.length, 2);
+  const kuchen = saved.items.find((it) => it.productId === 'cat_kuchen_frambuesa');
+  const brownies = saved.items.find((it) => it.productId === 'cat_brownies_6');
+  const empanadas = saved.items.find((it) => it.productId === 'cat_empanada_pino');
+  const torta = saved.items.find((it) => it.productId === 'cat_torta_tres_leches');
+
+  assert.ok(kuchen && kuchen.cantidad === 1, 'Debe tener 1× Kuchen de frambuesa');
+  assert.ok(brownies && brownies.cantidad === 3, 'Debe tener 3× Caja de 6 brownies (2 + 1)');
+  assert.equal(empanadas, undefined, 'Debe haber descartado las empanadas');
+  assert.equal(torta, undefined, 'Debe haber reemplazado la torta tres leches agotada');
+
+  // Cálculo 100% determinista desde el catálogo — jamás usa las "15 lucas" como precio ni auto-confirma pagado
+  assert.equal(saved.totalCLP, 15500 + 3 * 8500); // 41.000
+  assert.equal(saved.costoTotalCLP, 6800 + 3 * 3400); // 17.000
+  assert.equal(saved.gananciaCLP, 24000);
+  assert.equal(saved.abonoReportadoCLP, 15000);
+  assert.equal(saved.pagoReportado, true);
+  assert.equal(saved.pagado, false);
+  assert.equal(saved.abonoCLP, 0);
+});
+
+test('api/parse-text.js — soporta múltiples entregas del mismo cliente, modo existingOrder y valida response_schema sin enums vacíos', async () => {
+  const prev = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = 'test-key-only';
+
+  // Caso A: Mismo cliente pide 2 entregas en fechas/direcciones distintas
+  const mockMulti = mockGeminiSuccess({
+    transcripcion: '',
+    sintesisHilo: {
+      resumen: 'Camila pidió dos entregas separadas: una para el 23/12 en Ñuñoa y otra para el 25/12 en Providencia.',
+      correccionesAplicadas: ['Separó 2 entregas por fechas y direcciones distintas'],
+      ruidoDescartado: ['saludos iniciales'],
+    },
+    pedidos: [
+      {
+        cliente: 'Camila Rojas',
+        telefono: '+56 9 8765 4321',
+        fechaEntrega: '2026-12-23',
+        horaEntrega: '18:00',
+        tipoEntrega: 'Despacho',
+        direccion: 'Av. Irarrázaval 2450 depto 804, Ñuñoa',
+        notas: '',
+        metodoPago: 'Transferencia',
+        abonoReportadoCLP: 15000,
+        pagoReportado: true,
+        faltantes: [],
+        items: [{ productId: 'cat_brownies_6', nombreDetectado: 'cajitas brownie', cantidad: 2 }],
+      },
+      {
+        cliente: 'Camila Rojas',
+        telefono: '+56 9 8765 4321',
+        fechaEntrega: '2026-12-25',
+        horaEntrega: '12:30',
+        tipoEntrega: 'Despacho',
+        direccion: 'Av. Italia 1450 depto 302, Providencia',
+        notas: 'Feliz Navidad',
+        metodoPago: null,
+        abonoReportadoCLP: null,
+        pagoReportado: false,
+        faltantes: ['abono'],
+        items: [{ productId: 'cat_torta_tres_leches', nombreDetectado: 'torta tres leches', cantidad: 1 }],
+      },
+    ],
+  });
+
+  try {
+    const resMulti = createMockRes();
+    await parseTextHandler(
+      {
+        method: 'POST',
+        body: {
+          text: 'Hola soy Camila, necesito 2 cajitas brownie pa mañana 18:00 en Av. Irarrázaval 2450 depto 804 (te transferí 15 lucas) y además 1 torta tres leches pal 25/12 a las 12:30 en Av. Italia 1450 depto 302, Providencia',
+          catalog: SAMPLE_CATALOG.map(({ id, nombre, alias }) => ({ id, nombre, alias })),
+          todayDate: '2026-12-22',
+        },
+      },
+      resMulti
+    );
+
+    assert.equal(resMulti.statusCode, 200);
+    assert.equal(resMulti.body.pedidos.length, 2);
+    assert.equal(resMulti.body.pedidos[0].fechaEntrega, '2026-12-23');
+    assert.equal(resMulti.body.pedidos[1].fechaEntrega, '2026-12-25');
+    assert.equal(resMulti.body.pedidos[0].abonoReportadoCLP, 15000);
+    assert.equal(resMulti.body.pedidos[1].abonoReportadoCLP, null);
+    assertNoEmptyEnumValues(mockMulti.calls[0].body.generationConfig.responseSchema);
+  } finally {
+    mockMulti.restore();
+  }
+
+  // Caso B: Actualización parcial con existingOrder
+  const mockUpdate = mockGeminiSuccess({
+    transcripcion: '',
+    sintesisHilo: {
+      resumen: 'Se agregó dirección de despacho y 2 cajitas de brownie adicionales.',
+      correccionesAplicadas: ['Dirección actualizada a Av. Italia 1450 depto 302', 'Agregó 2 cajitas brownie'],
+      ruidoDescartado: [],
+    },
+    pedidos: [
+      {
+        cliente: 'Matías Contreras',
+        telefono: '+56 9 1111 2222',
+        fechaEntrega: '2026-12-23',
+        horaEntrega: '19:00',
+        tipoEntrega: 'Despacho',
+        direccion: 'Av. Italia 1450 depto 302, Providencia',
+        notas: '',
+        metodoPago: 'Transferencia',
+        abonoReportadoCLP: 15000,
+        pagoReportado: true,
+        faltantes: [],
+        items: [
+          { productId: 'cat_torta_tres_leches', nombreDetectado: 'Torta tres leches (15 pers)', cantidad: 1 },
+          { productId: 'cat_brownies_6', nombreDetectado: 'Caja de 6 brownies', cantidad: 2 },
+        ],
+      },
+    ],
+  });
+
+  try {
+    const resUpd = createMockRes();
+    await parseTextHandler(
+      {
+        method: 'POST',
+        body: {
+          text: 'Oye al final mándalo a Av. Italia 1450 depto 302, Providencia, agrega 2 cajitas brownie y ya te transferí 15 lucas',
+          catalog: SAMPLE_CATALOG.map(({ id, nombre, alias }) => ({ id, nombre, alias })),
+          todayDate: '2026-12-22',
+          existingOrder: {
+            cliente: 'Matías Contreras',
+            telefono: '+56 9 1111 2222',
+            fechaEntrega: '2026-12-23',
+            horaEntrega: '19:00',
+            tipoEntrega: 'Retiro',
+            direccion: '',
+            notas: '',
+            metodoPago: 'Transferencia',
+            items: [{ productId: 'cat_torta_tres_leches', nombre: 'Torta tres leches (15 pers)', cantidad: 1 }],
+          },
+        },
+      },
+      resUpd
+    );
+
+    assert.equal(resUpd.statusCode, 200);
+    assert.equal(resUpd.body.pedidos.length, 1);
+    assert.equal(resUpd.body.pedidos[0].direccion, 'Av. Italia 1450 depto 302, Providencia');
+    assert.equal(resUpd.body.pedidos[0].abonoReportadoCLP, 15000);
+    assert.equal(resUpd.body.pedidos[0].items.length, 2);
+    const sysPrompt = mockUpdate.calls[0].body.system_instruction.parts[0].text;
+    assert.match(sysPrompt, /MODO ACTUALIZACIÓN DE PEDIDO EXISTENTE/i);
+    assert.match(sysPrompt, /Matías Contreras/);
+    assertNoEmptyEnumValues(mockUpdate.calls[0].body.generationConfig.responseSchema);
+  } finally {
+    mockUpdate.restore();
+    if (prev === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prev;
+  }
+});
+
+test('Actualizar pedido existente (local + diff Antes -> Después) — conserva lo sin cambio, recalcula total/ganancia desde catálogo y no auto-confirma abono', () => {
+  const engine = loadFrontendEngine();
+  const cat = engine.EXAMPLE_CATALOG.map((p) => ({ ...p }));
+
+  const existing = engine.buildOrderSnapshot({
+    id: 'ord_upd_1',
+    cliente: 'Sofía Méndez',
+    telefono: '+56 9 7788 1122',
+    fechaEntrega: '2026-12-23',
+    horaEntrega: '18:00',
+    tipoEntrega: 'Despacho',
+    direccion: '',
+    notas: '',
+    metodoPago: 'Transferencia',
+    costoDespachoCLP: 0,
+    abonoCLP: 0,
+    items: [
+      {
+        productId: 'cat_torta_tres_leches',
+        nombre: 'Torta tres leches (15 pers)',
+        cantidad: 1,
+        precioUnitario: 26000,
+        costoUnitario: 11500,
+      },
+    ],
+  });
+
+  const updRes = engine.applyLocalOrderUpdate(
+    existing,
+    'Despacho a Av. Italia 1450 depto 302, Providencia. Agrega 2 cajitas brownie y ya te transferí 15 lucas!',
+    cat,
+    '2026-12-22'
+  );
+  const after = updRes.updatedOrder;
+
+  // Conserva cliente, teléfono, fecha y hora intactos
+  assert.equal(after.cliente, 'Sofía Méndez');
+  assert.equal(after.telefono, '+56 9 7788 1122');
+  assert.equal(after.fechaEntrega, '2026-12-23');
+  assert.equal(after.horaEntrega, '18:00');
+  assert.match(after.direccion, /Av\. Italia 1450 depto 302, Providencia/i);
+
+  // Recalcula total y ganancia 100% determinista desde el catálogo (26.000 + 2×8.500 = 43.000)
+  assert.equal(after.items.length, 2);
+  assert.equal(after.totalCLP, 43000);
+  assert.equal(after.costoTotalCLP, 18300);
+  assert.equal(after.gananciaCLP, 24700);
+  assert.equal(after.abonoReportadoCLP, 15000);
+  assert.equal(after.pagoReportado, true);
+  assert.equal(after.pagado, false); // Nunca auto-confirmado
+
+  // Diff Antes -> Después contiene SOLO los campos que cambiaron
+  const diff = engine.computeOrderUpdateDiff(existing, after);
+  const changedFields = diff.map((d) => d.field);
+  assert.ok(changedFields.includes('direccion'));
+  assert.ok(changedFields.includes('items'));
+  assert.ok(changedFields.includes('totalCLP'));
+  assert.ok(changedFields.includes('gananciaCLP'));
+  assert.ok(changedFields.includes('pagoReportado'));
+  assert.equal(changedFields.includes('cliente'), false);
+  assert.equal(changedFields.includes('telefono'), false);
+  assert.equal(changedFields.includes('horaEntrega'), false);
+
+  const totalRow = diff.find((d) => d.field === 'totalCLP');
+  assert.equal(totalRow.before, '$26.000');
+  assert.equal(totalRow.after, '$43.000');
+});
+
+test('Aceleradores 1-clic WhatsApp — pide SOLO datos faltantes, normaliza teléfono (56) y plantilla jamás expone costos ni ganancias', () => {
+  const engine = loadFrontendEngine();
+  const cat = engine.EXAMPLE_CATALOG.map((p) => ({ ...p }));
+
+  const incompleteOrder = engine.buildOrderSnapshot({
+    cliente: 'Valentina Muñoz',
+    telefono: '9 8765 4321',
+    fechaEntrega: '2026-12-23',
+    horaEntrega: '',
+    tipoEntrega: 'Despacho',
+    direccion: '',
+    metodoPago: 'Transferencia',
+    items: [
+      {
+        productId: 'cat_kuchen_frambuesa',
+        nombre: 'Kuchen de frambuesa',
+        cantidad: 1,
+        precioUnitario: 15500,
+        costoUnitario: 6800,
+      },
+    ],
+  });
+
+  const missing = engine.computeOrderMissingFields(incompleteOrder, true);
+  assert.ok(missing.includes('direccion'));
+  assert.ok(missing.includes('hora'));
+  assert.equal(missing.includes('telefono'), false);
+
+  const askMsg = engine.buildMissingInfoWhatsAppMessage(incompleteOrder);
+  assert.match(askMsg, /Valentina Muñoz/);
+  assert.match(askMsg, /dirección exacta/i);
+  assert.match(askMsg, /hora aproximada/i);
+  assert.doesNotMatch(askMsg, /número de contacto/i); // Ya tiene teléfono
+  assert.doesNotMatch(askMsg, /costo|ganancia|margen|6\.800|8\.700/i);
+
+  const askUrl = engine.buildMissingInfoWhatsAppUrl(incompleteOrder);
+  assert.ok(askUrl.startsWith('https://wa.me/56987654321?text='));
+
+  const template = engine.buildOrderTemplateText(cat);
+  assert.match(template, /Nombre/i);
+  assert.match(template, /Producto y cantidad/i);
+  assert.match(template, /Fecha y hora/i);
+  assert.match(template, /Retiro.*Despacho/i);
+  assert.doesNotMatch(template, /costo|ganancia|margen|11\.500|6\.800/i);
 });
 
 
